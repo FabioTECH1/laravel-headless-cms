@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\MediaFile;
 use App\Models\MediaFolder;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -19,7 +18,8 @@ class MediaLibraryTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->user = User::factory()->create(['is_admin' => true]);
+        seedCmsRoles();
+        $this->user = cmsUser('super-admin', ['is_admin' => true]);
         Storage::fake('public');
     }
 

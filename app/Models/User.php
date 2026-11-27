@@ -55,6 +55,21 @@ class User extends Authenticatable
         ];
     }
 
+    protected static function booted(): void
+    {
+        static::updating(function (self $user) {
+            if ($user->isDirty('suspended_at')) {
+                $user->session_version = (int) $user->session_version + 1;
+                $user->remember_token = null;
+            }
+        });
+        static::updated(function (self $user) {
+            if ($user->wasChanged('suspended_at')) {
+                $user->tokens()->delete();
+            }
+        });
+    }
+
     public function scopeActive($query)
     {
         return $query->whereNull('suspended_at');

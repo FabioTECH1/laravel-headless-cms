@@ -23,6 +23,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Login::class, function ($event) {
+            if (request()->hasSession()) {
+                request()->session()->put('auth_session_version', (int) $event->user->session_version);
+            }
+        });
         // Register model observers
         DynamicEntity::observe(DynamicEntityObserver::class);
         MediaFile::observe(MediaFileObserver::class);

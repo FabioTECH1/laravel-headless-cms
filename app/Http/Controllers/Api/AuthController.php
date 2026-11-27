@@ -28,17 +28,21 @@ class AuthController extends Controller
             ], 403);
         }
 
-        $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => bcrypt($request->password),
-            'is_admin' => false,
-        ]);
+        $user = \Illuminate\Support\Facades\DB::transaction(function () use ($request) {
+            $user = User::create([
+                'name' => $request->name,
+                'email' => $request->email,
+                'password' => bcrypt($request->password),
+                'is_admin' => false,
+            ]);
 
-        // Assign default viewer role to API users
-        $user->assignRole('viewer');
+            // Assign default viewer role to API users
+            $user->assignRole('viewer');
 
-        $token = $user->createToken('default')->plainTextToken;
+            return $user;
+        });
+
+        $token = $user->createToken('default', \App\Services\ContentAccess::abilities($user))->plainTextToken;
 
         return response()->json([
             'token' => $token,
@@ -62,13 +66,13 @@ class AuthController extends Controller
 
         $user = User::where('email', $request->email)->first();
 
-        if (! $user || ! Hash::check($request->password, $user->password)) {
+        if (! $user || $user->suspended_at || ! Hash::check($request->password, $user->password)) {
             throw ValidationException::withMessages([
                 'email' => ['The provided credentials are incorrect.'],
             ]);
         }
 
-        $token = $user->createToken('default')->plainTextToken;
+        $token = $user->createToken('default', \App\Services\ContentAccess::abilities($user))->plainTextToken;
 
         return response()->json([
             'token' => $token,

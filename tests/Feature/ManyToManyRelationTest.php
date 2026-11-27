@@ -54,7 +54,10 @@ class ManyToManyRelationTest extends TestCase
 
     public function test_can_store_and_retrieve_many_to_many_content()
     {
+        $this->seed([\Database\Seeders\PermissionSeeder::class, \Database\Seeders\RoleSeeder::class]);
         $user = User::factory()->create();
+        $user->assignRole('editor');
+        $token = $user->createToken('editor', \App\Services\ContentAccess::abilities($user))->plainTextToken;
 
         // 1. Setup Schemas
         $this->manager->createType('Tag', [
@@ -75,16 +78,16 @@ class ManyToManyRelationTest extends TestCase
         ], true);
 
         // 2. Create Tags
-        $tagResp1 = $this->actingAs($user)->postJson('/api/content/tag', ['title' => 'Laravel']);
+        $tagResp1 = $this->withToken($token)->postJson('/api/content/tag', ['title' => 'Laravel']);
         $tagResp1->assertCreated();
         $tag1 = $tagResp1->json('data');
 
-        $tagResp2 = $this->actingAs($user)->postJson('/api/content/tag', ['title' => 'CMS']);
+        $tagResp2 = $this->withToken($token)->postJson('/api/content/tag', ['title' => 'CMS']);
         $tagResp2->assertCreated();
         $tag2 = $tagResp2->json('data');
 
         // 3. Create Post with Tags
-        $response = $this->actingAs($user)->postJson('/api/content/post', [
+        $response = $this->withToken($token)->postJson('/api/content/post', [
             'title' => 'My First Post',
             'tags' => [$tag1['id'], $tag2['id']],
         ]);
@@ -107,7 +110,7 @@ class ManyToManyRelationTest extends TestCase
         // For now, let's just check if we can fetch the post.
         // Loading relations in index/show might require '?include=tags' logic which we need to support.
         // But let's at least assert basic fetch works validation-wise.
-        $this->getJson("/api/content/post/{$postId}")
+        $this->getJson("/api/content/post/{$postId}?status=draft")
             ->assertOk()
             ->assertJsonPath('data.title', 'My First Post');
     }

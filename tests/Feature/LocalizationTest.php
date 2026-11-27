@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\DynamicEntity;
-use App\Models\User;
 use App\Services\SchemaManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -17,7 +16,8 @@ class LocalizationTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->user = User::factory()->create(['is_admin' => true]);
+        seedCmsRoles();
+        $this->user = cmsUser('super-admin', ['is_admin' => true]);
     }
 
     public function test_can_create_localized_content_type()

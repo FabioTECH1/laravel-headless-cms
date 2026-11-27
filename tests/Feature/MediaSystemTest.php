@@ -2,14 +2,14 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
 use App\Services\SchemaManager;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 describe('Media System', function () {
     beforeEach(function () {
-        $this->admin = User::factory()->create(['is_admin' => true]);
+        seedCmsRoles();
+        $this->admin = cmsUser('super-admin', ['is_admin' => true]);
         $this->schemaManager = new SchemaManager;
         Storage::fake('public');
     });

@@ -13,6 +13,24 @@ class DynamicEntity extends Model
 
     protected $guarded = [];
 
+    protected static function booted(): void
+    {
+        static::addGlobalScope('api_visibility', function ($query) {
+            if (! request()->is('api/*') || ! in_array(request()->method(), ['GET', 'HEAD'], true)) {
+                return;
+            }
+            $type = $query->getModel()->contentType;
+            $user = auth('sanctum')->user();
+            if (! $type || $type->is_component || (! $type->is_public && ! \App\Services\ContentAccess::allows($user, 'view-content', 'content:read'))) {
+                $query->whereRaw('1 = 0');
+            }
+            if (request()->query('status') !== 'draft' || ! \App\Services\ContentAccess::allows($user, 'edit-content', 'content:preview')) {
+                $query->whereNotNull($query->getModel()->qualifyColumn('published_at'))
+                    ->where($query->getModel()->qualifyColumn('published_at'), '<=', now());
+            }
+        });
+    }
+
     public function scopePublished($query)
     {
         return $query->whereNotNull('published_at')->where('published_at', '<=', now());
@@ -29,6 +47,8 @@ class DynamicEntity extends Model
         }
 
         $tableName = Str::plural(Str::snake($this->contentType->name));
+        abort_if($this->contentType->is_component || \App\Services\SchemaManager::isReservedTable($tableName), 404);
+        abort_unless(\Illuminate\Support\Facades\DB::table('content_schema_tables')->where('table_name', $tableName)->where('content_type_id', $this->contentType->id)->where('kind', 'content')->exists(), 404, 'Table ownership is unverified.');
         $this->setTable($tableName);
 
         foreach ($this->contentType->fields as $field) {
@@ -80,14 +100,10 @@ class DynamicEntity extends Model
                         sort($slugs);
                         $pivotTableName = implode('_', $slugs);
 
-                        $relation = $this->belongsToMany(DynamicEntity::class, $pivotTableName, $slugs[0].'_id', $slugs[1].'_id');
-
-                        $relation->getRelated()->bind($relatedType->slug);
-
-                        return $relation;
+                        return $this->newBelongsToMany($relatedModel->newQuery(), $this, $pivotTableName, Str::singular($this->contentType->slug).'_id', Str::singular($relatedType->slug).'_id', 'id', 'id', $method);
                     }
 
-                    return $this->belongsTo(DynamicEntity::class, $method.'_id');
+                    return $this->newBelongsTo($relatedModel->newQuery(), $this, $method.'_id', 'id', $method);
                 }
             }
         }

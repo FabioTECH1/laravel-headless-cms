@@ -226,7 +226,7 @@ const executeAction = () => {
                                         <button v-if="can('edit-users')" @click="openEditModal(user)"
                                             class="text-indigo-600 dark:text-indigo-400 hover:text-indigo-900 dark:hover:text-indigo-300 transition-colors">Edit</button>
 
-                                        <template v-if="user.id !== $page.props.auth.user.id">
+                                        <template v-if="user.id !== $page.props.auth.user?.id">
                                             <button v-if="can('edit-users') && !user.suspended_at"
                                                 @click="confirmSuspend(user)"
                                                 class="text-amber-600 dark:text-amber-400 hover:text-amber-900 dark:hover:text-amber-300 transition-colors">Suspend</button>
@@ -277,7 +277,7 @@ const executeAction = () => {
                             Role <span class="text-red-500">*</span>
                         </label>
                         <select v-model="form.role" required
-                            :disabled="editingUser && editingUser.id === $page.props.auth.user.id"
+                            :disabled="editingUser && editingUser.id === $page.props.auth.user?.id"
                             class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white disabled:opacity-50 disabled:cursor-not-allowed">
                             <option value="" disabled>Select a role</option>
                             <option v-for="role in roles" :key="role.id" :value="role.name" class="capitalize">

@@ -23,9 +23,12 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [
+            \App\Http\Middleware\EnsureActiveUser::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
+
+        $middleware->api(append: [\App\Http\Middleware\EnsureActiveUser::class]);
 
         // Register Spatie Permission middleware aliases
         $middleware->alias([

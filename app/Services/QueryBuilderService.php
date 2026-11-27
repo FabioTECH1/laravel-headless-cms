@@ -119,11 +119,24 @@ class QueryBuilderService
 
     protected function applyPopulate(Builder $query, $populate)
     {
-        if ($populate === '*') {
-            return;
+        $type = \App\Models\ContentType::where('slug', request()->route('slug'))->with('fields')->firstOrFail();
+        $allowed = $type->fields->whereIn('type', ['relation', 'media'])->pluck('name')->all();
+        $relations = $populate === '*' ? $allowed : (is_string($populate) ? explode(',', $populate) : $populate);
+        if (! is_array($relations) || ! array_is_list($relations) || count($relations) > 50) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['populate' => 'Use a comma-separated list or a list of direct relation names.']);
         }
-
-        $relations = is_array($populate) ? $populate : explode(',', $populate);
+        foreach ($relations as $relation) {
+            if (! is_string($relation) || ! in_array($relation, $allowed, true)) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['populate' => 'Unknown or nested relation. Only direct schema relations are supported.']);
+            }
+        }
+        if ($query->getQuery()->columns !== null) {
+            foreach ($type->fields->whereIn('name', $relations) as $field) {
+                if ($field->type === 'media' || ! ($field->settings['multiple'] ?? false)) {
+                    $query->addSelect($field->name.'_id');
+                }
+            }
+        }
         $query->with($relations);
     }
 }

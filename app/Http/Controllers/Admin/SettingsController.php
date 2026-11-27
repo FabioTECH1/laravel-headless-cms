@@ -42,7 +42,7 @@ class SettingsController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'abilities' => 'nullable|array',
-            'abilities.*' => 'string|in:content:read,content:write,content:delete,media:read,media:write,media:delete,*',
+            'abilities.*' => 'string|in:content:read,content:preview,content:publish,content:write,content:delete,media:read,media:write,media:delete,*',
         ]);
 
         $abilities = $request->abilities ?? ['*'];

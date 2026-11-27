@@ -14,8 +14,16 @@ class ContentRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        // Authorization is handled in the controller or via policies for now.
-        // We return true to allow the request to proceed to the validation stage.
+        $permission = $this->isMethod('post') ? 'create-content' : 'edit-content';
+        $user = $this->user();
+        $api = $this->is('api/*');
+        if (! $user || $user->suspended_at || ! $user->can($permission) || ($api && ! $user->tokenCan('content:write'))) {
+            return false;
+        }
+        if ($this->exists('status') || $this->exists('published_at')) {
+            return $user->can('publish-content') && (! $api || $user->tokenCan('content:publish'));
+        }
+
         return true;
     }
 
@@ -127,6 +135,41 @@ class ContentRequest extends FormRequest
                     break;
             }
 
+            if (in_array($field->type, ['relation', 'media'])) {
+                $validateId = function ($attribute, $value, $fail) use ($field) {
+                    if (! is_string($value)) {
+                        $fail('The identifier must be a string.');
+
+                        return;
+                    }
+                    if ($field->type === 'media') {
+                        if (! $this->user()?->can('view-media') || ! \App\Models\MediaFile::whereKey($value)->exists()) {
+                            $fail('The selected media does not exist.');
+                        }
+
+                        return;
+                    }
+                    $target = ContentType::find($field->settings['related_content_type_id'] ?? null);
+                    if (! $target || $target->is_component || (! $target->is_public && ($this->is('api/*') ? ! \App\Services\ContentAccess::allows($this->user(), 'view-content', 'content:read') : ! $this->user()?->can('view-content')))) {
+                        $fail('The selected relation is unavailable.');
+
+                        return;
+                    }
+                    $query = (new \App\Models\DynamicEntity)->bind($target->slug)->newQuery();
+                    if ($this->is('api/*') && ! \App\Services\ContentAccess::allows($this->user(), 'edit-content', 'content:preview')) {
+                        $query->published();
+                    }
+                    if (! $query->whereKey($value)->exists()) {
+                        $fail('The selected relation does not exist or is unavailable.');
+                    }
+                };
+                if ($field->type === 'relation' && ($field->settings['multiple'] ?? false)) {
+                    $rules[$field->name.'.*'] = ['required', 'string', 'distinct', $validateId];
+                } else {
+                    $fieldRules[] = $validateId;
+                }
+            }
+
             // 3. Unique validation
             if (! empty($field->settings['unique'])) {
                 $tableName = Str::plural(Str::snake($contentType->name));
@@ -150,6 +193,10 @@ class ContentRequest extends FormRequest
 
             // Merge rules if already set (rare, but good practice)
             $rules[$key] = array_merge($rules[$key] ?? [], $fieldRules);
+        }
+
+        if ($contentType->is_localized) {
+            $rules['locale'] = ['sometimes', 'required', 'string', 'max:20', 'regex:/^[a-zA-Z]{2,3}(?:[-_][a-zA-Z0-9]{2,8})*$/D'];
         }
 
         // Always allow published_at

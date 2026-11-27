@@ -49,3 +49,24 @@ function something()
 {
     // ..
 }
+
+function seedCmsRoles(): void
+{
+    app(\Database\Seeders\PermissionSeeder::class)->run();
+    app(\Database\Seeders\RoleSeeder::class)->run();
+}
+
+function cmsUser(string $role = 'author', array $attributes = []): \App\Models\User
+{
+    $user = \App\Models\User::factory()->create($attributes);
+    $user->assignRole($role);
+
+    return $user;
+}
+
+function cmsToken(\App\Models\User $user): string
+{
+    app('auth')->forgetGuards();
+
+    return $user->createToken('test', ['content:read', 'content:write', 'content:delete'])->plainTextToken;
+}

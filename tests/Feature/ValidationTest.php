@@ -9,6 +9,8 @@ use App\Services\SchemaManager;
 describe('Validation', function () {
     beforeEach(function () {
         $this->admin = User::factory()->create(['is_admin' => true]);
+        $this->seed([\Database\Seeders\PermissionSeeder::class, \Database\Seeders\RoleSeeder::class]);
+        $this->admin->assignRole('super-admin');
         $this->schemaManager = new SchemaManager;
         $this->token = $this->admin->createToken('test')->plainTextToken;
     });

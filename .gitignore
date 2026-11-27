@@ -11,8 +11,9 @@
 /storage/pail
 /vendor
 .env
-.env.backup
-.env.production
+.env.*
+!.env.example
+!.env.*.example
 .phpactor.json
 .phpunit.result.cache
 Homestead.json
@@ -20,6 +21,9 @@ Homestead.yaml
 npm-debug.log
 yarn-error.log
 /auth.json
+/.aws/
+/.codex/
+/.agents/
 /.fleet
 /.idea
 /.nova
@@ -27,4 +31,34 @@ yarn-error.log
 /.zed
 /database/database.sqlite
 laravel-cms.json
+
+# Local databases and their SQLite sidecars (keep test fixtures visible).
+/*.sqlite
+/*.sqlite3
+/*.db
+/*.sqlite-journal
+/*.sqlite-wal
+/*.sqlite-shm
+/*.sqlite3-journal
+/*.sqlite3-wal
+/*.sqlite3-shm
+/*.db-journal
+/*.db-wal
+/*.db-shm
+
+# Generated coverage, test reports, and tool caches.
+/coverage/
+/coverage.xml
+/clover.xml
+/junit.xml
+/test-results/
+/test-reports/
+/.eslintcache
+/.php-cs-fixer.cache
+
+# Operating-system metadata.
+.DS_Store
+._*
+Thumbs.db
+Desktop.ini
 

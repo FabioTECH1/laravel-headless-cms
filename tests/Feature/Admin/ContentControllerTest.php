@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Models\User;
 use App\Services\SchemaManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -10,7 +9,8 @@ uses(RefreshDatabase::class);
 
 describe('Admin Content Management', function () {
     beforeEach(function () {
-        $this->admin = User::factory()->create(['is_admin' => true]);
+        seedCmsRoles();
+        $this->admin = cmsUser('super-admin', ['is_admin' => true]);
         $this->schemaManager = new SchemaManager;
         // SchemaManager generates slug from name. 'Blog Post' -> 'blog-post'.
         $this->schemaManager->createType('Blog Post', [

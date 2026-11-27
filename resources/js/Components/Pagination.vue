@@ -22,7 +22,7 @@ defineProps<{
                     :class="{
                         'bg-indigo-600 text-white border-indigo-600 hover:bg-indigo-500': link.active,
                         'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600 dark:hover:bg-gray-700': !link.active
-                    }" :href="link.url" v-html="link.label" />
+                    }" :href="link.url"><span v-html="link.label" /></Link>
             </template>
         </div>
     </div>

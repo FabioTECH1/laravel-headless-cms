@@ -20,19 +20,11 @@ class ContentController extends Controller
         $validated = $request->validated();
         $contentType = ContentType::where('slug', $slug)->firstOrFail();
 
-        if (! $contentType->is_public && ! auth('sanctum')->check()) {
-            abort(401, 'Unauthenticated.');
-        }
+        $this->authorizeRead($contentType, $request);
 
         $entity = (new DynamicEntity)->bind($slug);
 
         $query = $entity->newQuery();
-
-        if (isset($validated['status']) && $validated['status'] === 'draft') {
-            // Allow viewing drafts if requested
-        } else {
-            $query->published();
-        }
 
         if ($contentType->is_localized) {
             $locale = $request->query('locale', 'en');
@@ -95,29 +87,23 @@ class ContentController extends Controller
         }
 
         if ($contentType->is_localized) {
-            $attributes['locale'] = $request->input('locale', 'en');
+            $attributes['locale'] = $attributes['locale'] ?? 'en';
         }
 
         $entity = (new DynamicEntity)->bind($slug);
 
-        $item = $entity->create($attributes);
-
-        foreach ($relations as $name => $ids) {
-            $item->$name()->sync($ids);
-        }
+        $item = \App\Services\ContentWriter::create($contentType, $entity, $attributes, $relations);
 
         return (new DynamicContentResource($item))
             ->response($request)
             ->setStatusCode(201);
     }
 
-    public function show(Request $request, string $slug, string $id)
+    public function show(ContentIndexRequest $request, string $slug, string $id)
     {
         $contentType = ContentType::where('slug', $slug)->firstOrFail();
 
-        if (! $contentType->is_public && ! auth('sanctum')->check()) {
-            abort(401, 'Unauthenticated.');
-        }
+        $this->authorizeRead($contentType, $request);
 
         $entity = (new DynamicEntity)->bind($slug);
 
@@ -129,8 +115,7 @@ class ContentController extends Controller
             }
         }
 
-        // We pass $request->all() directly as show isn't using a FormRequest with validation rules yet
-        $this->queryBuilder->apply($query, $request->all());
+        $this->queryBuilder->apply($query, $request->validated());
 
         $item = $query->findOrFail($id);
 
@@ -182,17 +167,14 @@ class ContentController extends Controller
         // Prevent changing user_id
         unset($attributes['user_id']);
 
-        $item->update($attributes);
-
-        foreach ($relations as $name => $ids) {
-            $item->$name()->sync($ids);
-        }
+        \App\Services\ContentWriter::update($item, $attributes, $relations);
 
         return new DynamicContentResource($item);
     }
 
     public function destroy(Request $request, string $slug, string $id)
     {
+        abort_unless(\App\Services\ContentAccess::allows($request->user(), 'delete-content', 'content:delete'), 403);
         $contentType = ContentType::where('slug', $slug)->firstOrFail();
         $entity = (new DynamicEntity)->bind($slug);
 
@@ -212,5 +194,18 @@ class ContentController extends Controller
         $item->delete();
 
         return response()->noContent();
+    }
+
+    private function authorizeRead(ContentType $type, Request $request): void
+    {
+        $user = auth('sanctum')->user();
+        abort_if($type->is_component, 404);
+        if (! $type->is_public) {
+            abort_unless($user, 401, 'Unauthenticated.');
+            abort_unless(\App\Services\ContentAccess::allows($user, 'view-content', 'content:read'), 403);
+        }
+        if ($request->query('status') === 'draft') {
+            abort_unless(\App\Services\ContentAccess::allows($user, 'edit-content', 'content:preview'), 403);
+        }
     }
 }

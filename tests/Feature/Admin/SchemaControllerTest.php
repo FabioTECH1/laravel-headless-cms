@@ -2,15 +2,16 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
 
 uses(RefreshDatabase::class);
 
+beforeEach(fn () => seedCmsRoles());
+
 describe('Admin Schema Management', function () {
     it('shows schema builder', function () {
-        $admin = User::factory()->create(['is_admin' => true]);
+        $admin = cmsUser('super-admin', ['is_admin' => true]);
 
         $response = $this->actingAs($admin)->get(route('admin.schema.create'));
 
@@ -18,7 +19,7 @@ describe('Admin Schema Management', function () {
     });
 
     it('submits schema definition', function () {
-        $admin = User::factory()->create(['is_admin' => true]);
+        $admin = cmsUser('super-admin', ['is_admin' => true]);
 
         $response = $this->actingAs($admin)->post(route('admin.schema.store'), [
             'name' => 'BlogPost',
@@ -36,7 +37,7 @@ describe('Admin Schema Management', function () {
     });
 
     it('validates schema input', function () {
-        $admin = User::factory()->create(['is_admin' => true]);
+        $admin = cmsUser('super-admin', ['is_admin' => true]);
 
         $response = $this->actingAs($admin)->post(route('admin.schema.store'), [
             'name' => '',

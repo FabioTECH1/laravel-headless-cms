@@ -95,7 +95,12 @@ class ContentController extends Controller
             abort(400, 'Single type already exists.');
         }
 
-        $attributes = $request->all();
+        $attributes = $request->validated();
+        if (isset($attributes['status'])) {
+            $attributes['published_at'] = $attributes['status'] === 'published'
+                ? ($attributes['published_at'] ?? now()) : null;
+        }
+        unset($attributes['status'], $attributes['user_id']);
         $relations = [];
 
         foreach ($contentType->fields as $field) {
@@ -108,7 +113,7 @@ class ContentController extends Controller
         }
 
         if ($contentType->is_localized) {
-            $attributes['locale'] = $request->input('locale', 'en');
+            $attributes['locale'] = $attributes['locale'] ?? 'en';
         }
 
         // Auto-assign owner
@@ -116,11 +121,7 @@ class ContentController extends Controller
             $attributes['user_id'] = Auth::id();
         }
 
-        $item = $entity->create($attributes);
-
-        foreach ($relations as $name => $ids) {
-            $item->$name()->sync($ids);
-        }
+        $item = \App\Services\ContentWriter::create($contentType, $entity, $attributes, $relations);
 
         return redirect()->route('admin.content.index', $slug)->with('success', 'Content created successfully.');
     }
@@ -177,7 +178,12 @@ class ContentController extends Controller
 
         $this->authorizeOwnership($contentType, $item);
 
-        $attributes = $request->all();
+        $attributes = $request->validated();
+        if (isset($attributes['status'])) {
+            $attributes['published_at'] = $attributes['status'] === 'published'
+                ? ($attributes['published_at'] ?? now()) : null;
+        }
+        unset($attributes['status'], $attributes['user_id']);
         $relations = [];
 
         foreach ($contentType->fields as $field) {
@@ -189,15 +195,7 @@ class ContentController extends Controller
             }
         }
 
-        if ($contentType->is_localized) {
-            $attributes['locale'] = $request->input('locale', 'en');
-        }
-
-        $item->update($attributes);
-
-        foreach ($relations as $name => $ids) {
-            $item->$name()->sync($ids);
-        }
+        \App\Services\ContentWriter::update($item, $attributes, $relations);
 
         if ($contentType->is_single) {
             return redirect()->back()->with('success', 'Content updated successfully.');

@@ -2,15 +2,16 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Models\User;
 use App\Services\SchemaManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
+beforeEach(fn () => seedCmsRoles());
+
 describe('Admin Schema List', function () {
     it('lists schemas', function () {
-        $admin = User::factory()->create(['is_admin' => true]);
+        $admin = cmsUser('super-admin', ['is_admin' => true]);
 
         $manager = new SchemaManager;
         $manager->createType('BlogPost', [['name' => 'title', 'type' => 'text']]);

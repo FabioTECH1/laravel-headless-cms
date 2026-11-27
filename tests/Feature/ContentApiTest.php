@@ -5,6 +5,9 @@ namespace Tests\Feature;
 use App\Services\SchemaManager;
 
 describe('Content API', function () {
+    beforeEach(function () {
+        $this->seed([\Database\Seeders\PermissionSeeder::class, \Database\Seeders\RoleSeeder::class]);
+    });
     it('lists content', function () {
         $schemaManager = new SchemaManager;
         $schemaManager->createType('Task', [
@@ -34,8 +37,10 @@ describe('Content API', function () {
         ]);
 
         $user = \App\Models\User::factory()->create();
+        $user->assignRole('editor');
+        $token = $user->createToken('editor', \App\Services\ContentAccess::abilities($user))->plainTextToken;
 
-        $response = $this->actingAs($user)->postJson('/api/content/task', [
+        $response = $this->withToken($token)->postJson('/api/content/task', [
             'title' => 'New Task',
         ]);
 
@@ -64,8 +69,10 @@ describe('Content API', function () {
         ]);
 
         $user = \App\Models\User::factory()->create();
+        $user->assignRole('editor');
+        $token = $user->createToken('editor', \App\Services\ContentAccess::abilities($user))->plainTextToken;
 
-        $response = $this->actingAs($user)->deleteJson("/api/content/task/{$entity->id}");
+        $response = $this->withToken($token)->deleteJson("/api/content/task/{$entity->id}");
 
         $response->assertStatus(204);
 

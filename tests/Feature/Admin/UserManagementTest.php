@@ -1,5 +1,7 @@
 <?php
 
+beforeEach(fn () => seedCmsRoles());
+
 use App\Models\User;
 
 use function Pest\Laravel\actingAs;
@@ -11,7 +13,7 @@ use function Pest\Laravel\post;
 describe('User Management', function () {
     it('allows admin to list users', function () {
         /** @var \App\Models\User $admin */
-        $admin = User::factory()->create(['is_admin' => true]);
+        $admin = cmsUser('super-admin', ['is_admin' => true]);
         User::factory()->count(3)->create();
 
         actingAs($admin)
@@ -25,13 +27,13 @@ describe('User Management', function () {
 
     it('allows admin to create user', function () {
         /** @var \App\Models\User $admin */
-        $admin = User::factory()->create(['is_admin' => true]);
+        $admin = cmsUser('super-admin', ['is_admin' => true]);
         $userData = [
             'name' => 'New User',
             'email' => 'new@example.com',
             'password' => 'password',
             'password_confirmation' => 'password',
-            'is_admin' => false,
+            'role' => 'viewer',
         ];
 
         actingAs($admin)
@@ -43,14 +45,14 @@ describe('User Management', function () {
 
     it('allows admin to update user', function () {
         /** @var \App\Models\User $admin */
-        $admin = User::factory()->create(['is_admin' => true]);
+        $admin = cmsUser('super-admin', ['is_admin' => true]);
         /** @var \App\Models\User $user */
         $user = User::factory()->create();
 
         $updateData = [
             'name' => 'Updated Name',
             'email' => $user->email,
-            'is_admin' => true,
+            'role' => 'super-admin',
         ];
 
         actingAs($admin)
@@ -66,7 +68,7 @@ describe('User Management', function () {
 
     it('allows admin to delete user', function () {
         /** @var \App\Models\User $admin */
-        $admin = User::factory()->create(['is_admin' => true]);
+        $admin = cmsUser('super-admin', ['is_admin' => true]);
         /** @var \App\Models\User $user */
         $user = User::factory()->create();
 
@@ -79,7 +81,7 @@ describe('User Management', function () {
 
     it('allows admin to suspend user', function () {
         /** @var \App\Models\User $admin */
-        $admin = User::factory()->create(['is_admin' => true]);
+        $admin = cmsUser('super-admin', ['is_admin' => true]);
         /** @var \App\Models\User $user */
         $user = User::factory()->create();
 
@@ -92,7 +94,7 @@ describe('User Management', function () {
 
     it('allows admin to unsuspend user', function () {
         /** @var \App\Models\User $admin */
-        $admin = User::factory()->create(['is_admin' => true]);
+        $admin = cmsUser('super-admin', ['is_admin' => true]);
         /** @var \App\Models\User $user */
         $user = User::factory()->create(['suspended_at' => now()]);
 
@@ -121,7 +123,7 @@ describe('User Management', function () {
 
     it('prevents admin from deleting themselves', function () {
         /** @var \App\Models\User $admin */
-        $admin = User::factory()->create(['is_admin' => true]);
+        $admin = cmsUser('super-admin', ['is_admin' => true]);
 
         actingAs($admin)
             ->delete(route('admin.users.destroy', $admin->id))

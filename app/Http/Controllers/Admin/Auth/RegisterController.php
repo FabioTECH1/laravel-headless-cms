@@ -32,15 +32,19 @@ class RegisterController extends Controller
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
 
-        $user = User::create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'password' => Hash::make($validated['password']),
-            'is_admin' => true,
-        ]);
+        $user = \Illuminate\Support\Facades\DB::transaction(function () use ($validated) {
+            $user = User::create([
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'password' => Hash::make($validated['password']),
+                'is_admin' => true,
+            ]);
 
-        // Assign super-admin role to first user
-        $user->assignRole('super-admin');
+            // Assign super-admin role to first user
+            $user->assignRole('super-admin');
+
+            return $user;
+        });
 
         Auth::login($user);
 

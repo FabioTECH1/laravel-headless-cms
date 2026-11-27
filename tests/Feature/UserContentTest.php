@@ -6,10 +6,12 @@ use App\Services\SchemaManager;
 use function Pest\Laravel\assertDatabaseHas;
 use function Pest\Laravel\postJson;
 
+beforeEach(fn () => seedCmsRoles());
+
 describe('Public Auth API', function () {
     it('allows user registration', function () {
 
-        User::factory()->create(['is_admin' => true]);
+        cmsUser('editor', ['is_admin' => true]);
 
         $response = postJson('/api/auth/register', [
             'name' => 'John Doe',
@@ -82,7 +84,7 @@ describe('Public Auth API', function () {
     });
 
     it('allows logout', function () {
-        $user = User::factory()->create();
+        $user = cmsUser();
         $token = $user->createToken('test')->plainTextToken;
 
         $response = $this->withToken($token)->postJson('/api/auth/logout');
@@ -118,9 +120,9 @@ describe('Content Ownership', function () {
     });
 
     it('user can create owned content', function () {
-        $user = User::factory()->create();
+        $user = cmsUser();
 
-        $response = $this->actingAs($user, 'sanctum')->postJson('/api/content/diaries', [
+        $response = $this->withToken(cmsToken($user))->postJson('/api/content/diaries', [
             'title' => 'My First Diary',
             'content' => 'Today was a great day!',
         ]);
@@ -141,54 +143,58 @@ describe('Content Ownership', function () {
     });
 
     it('user cannot edit others content', function () {
-        $userA = User::factory()->create();
-        $userB = User::factory()->create();
+        $userA = cmsUser();
+        $userB = cmsUser();
 
         // User A creates content
-        $response = $this->actingAs($userA, 'sanctum')->postJson('/api/content/diaries', [
+        $response = $this->withToken(cmsToken($userA))->postJson('/api/content/diaries', [
             'title' => 'User A Diary',
             'content' => 'Private thoughts',
         ]);
 
+        $response->assertCreated();
         $diaryId = $response->json('data.id');
 
         // User B tries to edit
-        $this->actingAs($userB, 'sanctum')->putJson("/api/content/diaries/{$diaryId}", [
+        $this->withToken(cmsToken($userB))->putJson("/api/content/diaries/{$diaryId}", [
             'title' => 'Hacked!',
         ])->assertForbidden();
     });
 
     it('user cannot delete others content', function () {
-        $userA = User::factory()->create();
-        $userB = User::factory()->create();
+        $userA = cmsUser();
+        $userB = cmsUser();
 
         // User A creates content
-        $response = $this->actingAs($userA, 'sanctum')->postJson('/api/content/diaries', [
+        $response = $this->withToken(cmsToken($userA))->postJson('/api/content/diaries', [
             'title' => 'User A Diary',
             'content' => 'Private thoughts',
         ]);
 
+        $response->assertCreated();
         $diaryId = $response->json('data.id');
 
+        $userB->givePermissionTo('delete-content');
         // User B tries to delete
-        $this->actingAs($userB, 'sanctum')->deleteJson("/api/content/diaries/{$diaryId}")
+        $this->withToken(cmsToken($userB))->deleteJson("/api/content/diaries/{$diaryId}")
             ->assertForbidden();
     });
 
     it('admin can edit any content', function () {
-        $user = User::factory()->create();
-        $admin = User::factory()->create(['is_admin' => true]);
+        $user = cmsUser();
+        $admin = cmsUser('editor', ['is_admin' => true]);
 
         // User creates content
-        $response = $this->actingAs($user, 'sanctum')->postJson('/api/content/diaries', [
+        $response = $this->withToken(cmsToken($user))->postJson('/api/content/diaries', [
             'title' => 'User Diary',
             'content' => 'Content',
         ]);
 
+        $response->assertCreated();
         $diaryId = $response->json('data.id');
 
         // Admin edits it
-        $this->actingAs($admin, 'sanctum')->putJson("/api/content/diaries/{$diaryId}", [
+        $this->withToken(cmsToken($admin))->putJson("/api/content/diaries/{$diaryId}", [
             'title' => 'Admin Updated',
         ])->assertSuccessful();
 
@@ -199,35 +205,37 @@ describe('Content Ownership', function () {
     });
 
     it('admin can delete any content', function () {
-        $user = User::factory()->create();
-        $admin = User::factory()->create(['is_admin' => true]);
+        $user = cmsUser();
+        $admin = cmsUser('editor', ['is_admin' => true]);
 
         // User creates content
-        $response = $this->actingAs($user, 'sanctum')->postJson('/api/content/diaries', [
+        $response = $this->withToken(cmsToken($user))->postJson('/api/content/diaries', [
             'title' => 'User Diary',
             'content' => 'Content',
         ]);
 
+        $response->assertCreated();
         $diaryId = $response->json('data.id');
 
         // Admin deletes it
-        $this->actingAs($admin, 'sanctum')->deleteJson("/api/content/diaries/{$diaryId}")
+        $this->withToken(cmsToken($admin))->deleteJson("/api/content/diaries/{$diaryId}")
             ->assertNoContent();
     });
 
     it('user can edit their own content', function () {
-        $user = User::factory()->create();
+        $user = cmsUser();
 
         // Create
-        $response = $this->actingAs($user, 'sanctum')->postJson('/api/content/diaries', [
+        $response = $this->withToken(cmsToken($user))->postJson('/api/content/diaries', [
             'title' => 'Original Title',
             'content' => 'Original Content',
         ]);
 
+        $response->assertCreated();
         $diaryId = $response->json('data.id');
 
         // Update
-        $this->actingAs($user, 'sanctum')->putJson("/api/content/diaries/{$diaryId}", [
+        $this->withToken(cmsToken($user))->putJson("/api/content/diaries/{$diaryId}", [
             'title' => 'Updated Title',
         ])->assertSuccessful();
 
@@ -239,11 +247,11 @@ describe('Content Ownership', function () {
     });
 
     it('prevents user_id tampering', function () {
-        $userA = User::factory()->create();
-        $userB = User::factory()->create();
+        $userA = cmsUser();
+        $userB = cmsUser();
 
         // Try to create content with different user_id
-        $response = $this->actingAs($userA, 'sanctum')->postJson('/api/content/diaries', [
+        $response = $this->withToken(cmsToken($userA))->postJson('/api/content/diaries', [
             'title' => 'My Diary',
             'content' => 'Content',
             'user_id' => $userB->id, // Attempt to spoof

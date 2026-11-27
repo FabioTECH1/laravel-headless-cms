@@ -46,6 +46,10 @@ class DynamicContentResource extends JsonResource
             $data[$key] = $this->$key;
         }
 
+        foreach ($this->resource->getRelations() as $name => $relation) {
+            $data[$name] = $relation;
+        }
+
         return $data;
     }
 }

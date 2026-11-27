@@ -6,7 +6,6 @@ use App\Models\User;
 use App\Services\SchemaManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
-use function Pest\Laravel\actingAs;
 use function Pest\Laravel\assertDatabaseHas;
 use function Pest\Laravel\postJson;
 
@@ -15,7 +14,9 @@ uses(RefreshDatabase::class);
 describe('New Field Types Content', function () {
     beforeEach(function () {
         $this->schemaManager = new SchemaManager;
+        $this->seed([\Database\Seeders\PermissionSeeder::class, \Database\Seeders\RoleSeeder::class]);
         $this->user = User::factory()->create(['is_admin' => true]);
+        $this->user->assignRole('super-admin');
     });
 
     it('can store and retrieve json, enum, and email fields', function () {
@@ -27,7 +28,7 @@ describe('New Field Types Content', function () {
         ], true, true); // Public, Has Ownership
 
         // 2. Create Content via API
-        actingAs($this->user);
+        $this->withToken($this->user->createToken('editor', \App\Services\ContentAccess::abilities($this->user))->plainTextToken);
 
         $payload = [
             'preferences' => ['theme' => 'dark', 'notifications' => true],
@@ -59,7 +60,7 @@ describe('New Field Types Content', function () {
             ['name' => 'state', 'type' => 'enum', 'settings' => ['options' => ['active', 'inactive']]],
         ]);
 
-        actingAs($this->user);
+        $this->withToken($this->user->createToken('editor', \App\Services\ContentAccess::abilities($this->user))->plainTextToken);
 
         $response = postJson('/api/content/status', [
             'state' => 'pending', // Invalid value

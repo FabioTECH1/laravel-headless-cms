@@ -58,7 +58,10 @@ describe('Draft System', function () {
             ['name' => 'title', 'type' => 'text'],
         ]);
 
+        $this->seed([\Database\Seeders\PermissionSeeder::class, \Database\Seeders\RoleSeeder::class]);
         $user = \App\Models\User::factory()->create();
+        $user->assignRole('editor');
+        $token = $user->createToken('preview', ['content:read', 'content:preview'])->plainTextToken;
 
         $entity = (new \App\Models\DynamicEntity)->bind('post');
 
@@ -67,7 +70,7 @@ describe('Draft System', function () {
             'published_at' => null,
         ]);
 
-        $response = $this->actingAs($user)->getJson('/api/content/post?status=draft');
+        $response = $this->withToken($token)->getJson('/api/content/post?status=draft');
 
         $response->assertStatus(200)
             ->assertJsonFragment(['title' => 'Draft Post']);

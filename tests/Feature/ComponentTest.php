@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\DynamicEntity;
-use App\Models\User;
 use App\Services\SchemaManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -14,7 +13,8 @@ class ComponentTest extends TestCase
 
     public function test_can_create_and_use_components()
     {
-        $user = User::factory()->create();
+        seedCmsRoles();
+        $user = cmsUser('editor', ['is_admin' => true]);
         $this->actingAs($user);
         $manager = app(SchemaManager::class);
 
@@ -103,7 +103,8 @@ class ComponentTest extends TestCase
 
     public function test_validates_component_fields()
     {
-        $user = User::factory()->create();
+        seedCmsRoles();
+        $user = cmsUser('editor', ['is_admin' => true]);
         $this->actingAs($user);
         $manager = app(SchemaManager::class);
 

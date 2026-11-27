@@ -7,7 +7,8 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\assertDatabaseHas;
 
 beforeEach(function () {
-    $this->user = User::factory()->create([
+    seedCmsRoles();
+    $this->user = cmsUser('super-admin', [
         'name' => 'Test User',
         'email' => 'test@example.com',
         'password' => bcrypt('password123'),

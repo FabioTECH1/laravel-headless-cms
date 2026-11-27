@@ -9,6 +9,7 @@ import Select from '@/Components/Select.vue';
 import { useForm, Head } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { route } from '@/route-helper';
+import { usePermissions } from '@/composables/usePermissions';
 
 const props = defineProps<{
     contentType: {
@@ -25,6 +26,9 @@ const props = defineProps<{
     options?: Record<string, Array<{ id: number; label: string }>>;
     components?: Array<{ id: number; name: string; slug: string; fields: Array<any> }>;
 }>();
+
+const { can } = usePermissions();
+const canPublish = computed(() => can('publish-content'));
 
 const isEditing = computed(() => !!props.item);
 
@@ -72,30 +76,26 @@ const form = useForm(
         acc[field.name] = value;
         return acc;
     }, {
-        published_at: props.item ? props.item.published_at : null,
+        ...(canPublish.value ? { published_at: props.item ? props.item.published_at : null } : {}),
         locale: props.item ? props.item.locale : 'en'
     } as Record<string, any>)
 );
 
 const submit = () => {
+    form.transform((data) => {
+        const finalData = { ...data };
+        props.contentType.fields.forEach(f => {
+            if (f.type === 'json' && typeof finalData[f.name] === 'string') {
+                try { finalData[f.name] = JSON.parse(finalData[f.name]); }
+                catch { /* Preserve invalid input for backend validation. */ }
+            }
+        });
+        return finalData;
+    });
     if (isEditing.value && props.item) {
         form.put(route('admin.content.update', { slug: props.contentType.slug, id: props.item.id }));
     } else {
-        // Parse JSON fields back to object before submit if we used string input
-        // Use transform or manual post? form.transform() is cleaner.
-        form.transform((data) => {
-            const finalData = { ...data };
-            props.contentType.fields.forEach(f => {
-                if (f.type === 'json' && typeof finalData[f.name] === 'string') {
-                    try {
-                        finalData[f.name] = JSON.parse(finalData[f.name]);
-                    } catch {
-                        // let it fail backend validation if bad json
-                    }
-                }
-            });
-            return finalData;
-        }).post(route('admin.content.store', props.contentType.slug));
+        form.post(route('admin.content.store', props.contentType.slug));
     }
 };
 </script>
@@ -233,13 +233,13 @@ const submit = () => {
                         </div>
 
                         <!-- Publishing Section Header -->
-                        <div class="mt-10 mb-4">
+                        <div v-if="canPublish" class="mt-10 mb-4">
                             <h3 class="text-sm font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                                 Publishing</h3>
                         </div>
 
                         <!-- Published At (System Field) -->
-                        <div class="mb-6">
+                        <div v-if="canPublish" class="mb-6">
                             <Input id="published_at" v-model="form.published_at" type="datetime-local"
                                 label="Published At" />
                             <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Leave empty to save as Draft.</p>
@@ -248,7 +248,7 @@ const submit = () => {
                         <div class="flex justify-end pt-4">
                             <button type="submit" :disabled="form.processing"
                                 class="bg-indigo-600 text-white px-4 py-2 rounded-md hover:bg-indigo-700 disabled:opacity-50 transition-colors">
-                                {{ (isEditing ? 'Update' : 'Save') + (form.published_at ? ' & Publish' : '') }}
+                                {{ (isEditing ? 'Update' : 'Save') + (canPublish && form.published_at ? ' & Publish' : '') }}
                             </button>
                         </div>
                     </form>

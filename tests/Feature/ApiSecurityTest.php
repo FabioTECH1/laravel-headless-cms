@@ -47,7 +47,9 @@ describe('API Security', function () {
 
         // 2. Create User & Token
         $user = User::factory()->create();
-        $token = $user->createToken('test')->plainTextToken;
+        $this->seed([\Database\Seeders\PermissionSeeder::class, \Database\Seeders\RoleSeeder::class]);
+        $user->assignRole('viewer');
+        $token = $user->createToken('test', ['content:read'])->plainTextToken;
 
         // 3. GET request with Token
         $response = $this->withHeader('Authorization', 'Bearer '.$token)

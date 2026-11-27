@@ -2,15 +2,16 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+
+beforeEach(fn () => seedCmsRoles());
 
 describe('Media Upload', function () {
     it('can upload a file', function () {
         Storage::fake('public');
 
-        $user = User::factory()->create();
+        $user = cmsUser('author', ['is_admin' => true]);
         $file = UploadedFile::fake()->image('test.jpg');
 
         $response = $this->actingAs($user)
@@ -32,7 +33,7 @@ describe('Media Upload', function () {
     });
 
     it('validates uploaded file', function () {
-        $user = User::factory()->create();
+        $user = cmsUser('author', ['is_admin' => true]);
 
         $response = $this->actingAs($user)
             ->postJson(route('admin.media.store'), [

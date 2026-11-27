@@ -113,10 +113,6 @@ Route::middleware(['auth'])->group(function () {
     Route::middleware('permission:delete-media')->group(function () {
         Route::delete('/media/{id}', [MediaController::class, 'destroy'])->name('admin.media.destroy');
 
-        // Media Folders
-        Route::get('/media-folders', [\App\Http\Controllers\Admin\MediaFolderController::class, 'index'])->name('admin.media-folders.index');
-        Route::post('/media-folders', [\App\Http\Controllers\Admin\MediaFolderController::class, 'store'])->name('admin.media-folders.store');
-        Route::put('/media-folders/{id}', [\App\Http\Controllers\Admin\MediaFolderController::class, 'update'])->name('admin.media-folders.update');
         Route::delete('/media-folders/{id}', [\App\Http\Controllers\Admin\MediaFolderController::class, 'destroy'])->name('admin.media-folders.destroy');
     });
 });

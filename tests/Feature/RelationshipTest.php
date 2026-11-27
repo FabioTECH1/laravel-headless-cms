@@ -3,13 +3,13 @@
 namespace Tests\Feature;
 
 use App\Models\DynamicEntity;
-use App\Models\User;
 use App\Services\SchemaManager;
 use Illuminate\Support\Facades\Schema;
 
 describe('Relationships', function () {
     beforeEach(function () {
-        $this->admin = User::factory()->create(['is_admin' => true]);
+        seedCmsRoles();
+        $this->admin = cmsUser('super-admin', ['is_admin' => true]);
         $this->schemaManager = new SchemaManager;
     });
 
