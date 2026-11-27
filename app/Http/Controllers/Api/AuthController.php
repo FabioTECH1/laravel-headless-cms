@@ -34,6 +34,7 @@ class AuthController extends Controller
                 'email' => $request->email,
                 'password' => bcrypt($request->password),
                 'is_admin' => false,
+                'can_access_admin' => false,
             ]);
 
             // Assign default viewer role to API users

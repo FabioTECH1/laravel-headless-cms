@@ -63,7 +63,7 @@ class RolePermissionTest extends TestCase
 
     public function test_middleware_allows_authorized_access()
     {
-        $editor = User::factory()->create();
+        $editor = User::factory()->create(['can_access_admin' => true]);
         $editor->assignRole('editor');
 
         $response = $this->actingAs($editor)->get('/admin/schema');
@@ -73,7 +73,7 @@ class RolePermissionTest extends TestCase
 
     public function test_only_super_admin_can_access_roles()
     {
-        $editor = User::factory()->create();
+        $editor = User::factory()->create(['can_access_admin' => true]);
         $editor->assignRole('editor');
 
         $response = $this->actingAs($editor)->get('/admin/roles');

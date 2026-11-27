@@ -129,16 +129,7 @@ class ContentController extends Controller
 
         $item = $entity->findOrFail($id);
 
-        // Enforce ownership if enabled
-        if ($contentType->has_ownership) {
-            $user = $request->user();
-            abort_unless($user, 401, 'Authentication required.');
-
-            $isOwner = $item->user_id === $user->id;
-            $isAdmin = $user->is_admin;
-
-            abort_unless($isOwner || $isAdmin, 403, 'You do not have permission to update this content.');
-        }
+        abort_unless(\App\Services\ContentAccess::owns($contentType, $item, $request->user()), 403);
 
         $attributes = $request->validated();
         $relations = [];
@@ -180,16 +171,7 @@ class ContentController extends Controller
 
         $item = $entity->findOrFail($id);
 
-        // Enforce ownership if enabled
-        if ($contentType->has_ownership) {
-            $user = $request->user();
-            abort_unless($user, 401, 'Authentication required.');
-
-            $isOwner = $item->user_id === $user->id;
-            $isAdmin = $user->is_admin;
-
-            abort_unless($isOwner || $isAdmin, 403, 'You do not have permission to delete this content.');
-        }
+        abort_unless(\App\Services\ContentAccess::owns($contentType, $item, $request->user()), 403);
 
         $item->delete();
 

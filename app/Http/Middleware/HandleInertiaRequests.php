@@ -48,7 +48,7 @@ class HandleInertiaRequests extends Middleware
                 'permissions' => $request->user()?->getAllPermissions()->pluck('name')->toArray() ?? [],
                 'roles' => $request->user()?->getRoleNames()->toArray() ?? [],
             ],
-            'contentTypes' => ContentType::where('is_component', false)->select('id', 'name', 'slug', 'is_single')->get(),
+            'contentTypes' => ! $request->user()?->canAccessAdmin() || ! $request->user()?->can('view-content') ? [] : ContentType::where('is_component', false)->select('id', 'name', 'slug', 'is_single')->get(),
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),

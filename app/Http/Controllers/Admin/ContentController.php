@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\ContentRequest;
 use App\Models\ContentType;
 use App\Models\DynamicEntity;
-use App\Models\User;
+use App\Services\ContentAccess;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 
@@ -22,13 +22,15 @@ class ContentController extends Controller
 
         $entity = (new DynamicEntity)->bind($slug);
 
+        $locale = request()->validate(['locale' => ['sometimes', 'required', 'string', 'max:20', 'regex:/^[a-zA-Z]{2,3}(?:[-_][a-zA-Z0-9]{2,8})*$/D']])['locale'] ?? 'en';
         if ($contentType->is_single) {
             $existing = $entity->first();
-            if ($existing) {
-                return redirect()->route('admin.content.edit', ['slug' => $slug, 'id' => $existing->id]);
+            if ($existing && ContentAccess::owns($contentType, $existing, auth()->user()) && auth()->user()->can('edit-content')) {
+                return redirect()->route('admin.content.edit', ['slug' => $slug, 'id' => $existing->id, ...($contentType->is_localized ? ['locale' => $locale] : [])]);
             }
-
-            return redirect()->route('admin.content.create', ['slug' => $slug]);
+            if (! $existing && auth()->user()->can('create-content')) {
+                return redirect()->route('admin.content.create', ['slug' => $slug, ...($contentType->is_localized ? ['locale' => $locale] : [])]);
+            }
         }
 
         $with = [];
@@ -47,17 +49,27 @@ class ContentController extends Controller
             $query->where('locale', $locale);
         }
 
-        $items = $query->paginate(10);
+        ContentAccess::scope($query, $contentType, auth()->user());
+        $items = $query->paginate(10)->withQueryString();
+        $this->summarizeRelations($contentType, $items->getCollection());
+        $items->getCollection()->each(function ($item) use ($contentType) {
+            $item->setAttribute('capabilities', [
+                'edit' => auth()->user()->can('edit-content') && ContentAccess::owns($contentType, $item, auth()->user()),
+                'delete' => auth()->user()->can('delete-content') && ContentAccess::owns($contentType, $item, auth()->user()),
+            ]);
+        });
 
         return Inertia::render('Content/Index', [
             'contentType' => $contentType,
             'items' => $items,
-            'currentLocale' => request('locale', 'en'),
+            'currentLocale' => $locale,
+            'canCreate' => auth()->user()->can('create-content') && (! $contentType->is_single || ! (new DynamicEntity)->bind($slug)->exists()),
         ]);
     }
 
     public function create(string $slug)
     {
+        request()->validate(['locale' => ['sometimes', 'required', 'string', 'max:20', 'regex:/^[a-zA-Z]{2,3}(?:[-_][a-zA-Z0-9]{2,8})*$/D']]);
         $contentType = ContentType::where('slug', $slug)->with('fields')->firstOrFail();
 
         if ($contentType->is_component) {
@@ -68,6 +80,8 @@ class ContentController extends Controller
             $entity = (new DynamicEntity)->bind($slug);
             $existing = $entity->first();
             if ($existing) {
+                abort_unless(auth()->user()->can('edit-content') && ContentAccess::owns($contentType, $existing, auth()->user()), 403);
+
                 return redirect()->route('admin.content.edit', ['slug' => $slug, 'id' => $existing->id]);
             }
         }
@@ -77,7 +91,8 @@ class ContentController extends Controller
         return Inertia::render('Content/Form', [
             'contentType' => $contentType,
             'options' => $options,
-            'components' => $this->getComponents(),
+            'components' => $this->getComponents($contentType),
+            'currentLocale' => request('locale', 'en'),
         ]);
     }
 
@@ -123,7 +138,7 @@ class ContentController extends Controller
 
         $item = \App\Services\ContentWriter::create($contentType, $entity, $attributes, $relations);
 
-        return redirect()->route('admin.content.index', $slug)->with('success', 'Content created successfully.');
+        return redirect()->route('admin.content.index', ['slug' => $slug, ...($contentType->is_localized ? ['locale' => $item->locale] : [])])->with('success', 'Content created successfully.');
     }
 
     public function edit(string $slug, string $id)
@@ -155,12 +170,18 @@ class ContentController extends Controller
         $this->authorizeOwnership($contentType, $item);
 
         $options = $this->getRelationOptions($contentType);
+        foreach ($contentType->fields->where('type', 'relation') as $field) {
+            if ($field->settings['multiple'] ?? false) {
+                $item->setRelation($field->name, $item->getRelation($field->name)->whereIn('id', collect($options[$field->name] ?? [])->pluck('id'))->values());
+            }
+        }
 
         return Inertia::render('Content/Form', [
             'contentType' => $contentType,
             'item' => $item,
             'options' => $options,
-            'components' => $this->getComponents(),
+            'components' => $this->getComponents($contentType),
+            'currentLocale' => request('locale', 'en'),
         ]);
     }
 
@@ -201,7 +222,7 @@ class ContentController extends Controller
             return redirect()->back()->with('success', 'Content updated successfully.');
         }
 
-        return redirect()->route('admin.content.index', $slug)->with('success', 'Content updated successfully.');
+        return redirect()->route('admin.content.index', ['slug' => $slug, ...($contentType->is_localized ? ['locale' => $item->locale] : [])])->with('success', 'Content updated successfully.');
     }
 
     public function destroy(string $slug, string $id)
@@ -220,7 +241,7 @@ class ContentController extends Controller
 
         $item->delete();
 
-        return redirect()->back()->with('success', 'Content deleted successfully.');
+        return redirect()->route('admin.content.index', ['slug' => $slug, ...($contentType->is_localized ? ['locale' => $item->locale] : [])])->with('success', 'Content deleted successfully.');
     }
 
     protected function getRelationOptions(ContentType $contentType): array
@@ -231,12 +252,13 @@ class ContentController extends Controller
             if ($field->type === 'relation' && ! empty($field->settings['related_content_type_id'])) {
                 $relatedType = ContentType::with('fields')->find($field->settings['related_content_type_id']);
 
-                if ($relatedType) {
+                if ($relatedType && ! $relatedType->is_component && auth()->user()->can('view-content')) {
                     $relatedEntity = (new DynamicEntity)->bind($relatedType->slug);
 
                     // Find a suitable label field (first text field or ID)
                     $labelField = $relatedType->fields->firstWhere('type', 'text')?->name ?? 'id';
 
+                    ContentAccess::scope($relatedEntity = $relatedEntity->newQuery(), $relatedType, auth()->user());
                     $options[$field->name] = $relatedEntity->select('id', "$labelField as label")->get();
                 }
             }
@@ -245,26 +267,67 @@ class ContentController extends Controller
         return $options;
     }
 
-    protected function getComponents()
+    protected function getComponents(ContentType $type)
     {
-        return ContentType::where('is_component', true)->with('fields')->get();
+        $found = collect();
+        $pending = [$type];
+        while ($current = array_shift($pending)) {
+            foreach ($current->fields as $field) {
+                $ids = $field->type === 'component' ? [$field->settings['related_content_type_id'] ?? null] : ($field->type === 'dynamic_zone' ? ($field->settings['allowed_component_ids'] ?? []) : []);
+                foreach ($ids as $id) {
+                    if ($id && ! $found->has($id)) {
+                        $component = ContentType::where('is_component', true)->with('fields')->find($id);
+                        if ($component) {
+                            $found->put($id, $component);
+                            $pending[] = $component;
+                        }
+                    }
+                }
+            }
+        }
+
+        return $found->values();
     }
 
     protected function authorizeOwnership(ContentType $contentType, $item)
     {
-        if ($contentType->has_ownership) {
-            // Allow if user is super-admin or editor
-            $user = User::find(Auth::id());
-            if ($user->hasRole(['super-admin', 'editor'])) {
-                return;
-            }
+        abort_unless(ContentAccess::owns($contentType, $item, auth()->user()), 403);
+    }
 
-            // Allow if user owns the content
-            if ($item->user_id === Auth::id()) {
-                return;
+    protected function summarizeRelations(ContentType $type, $items): void
+    {
+        foreach ($type->fields->where('type', 'relation') as $field) {
+            $target = ContentType::with('fields')->find($field->settings['related_content_type_id'] ?? null);
+            if (! $target || $target->is_component) {
+                continue;
             }
-
-            abort(403, 'You do not have permission to modify this content.');
+            $query = (new DynamicEntity)->bind($target->slug)->newQuery();
+            ContentAccess::scope($query, $target, auth()->user());
+            $label = $target->fields->firstWhere('type', 'text')?->name ?? 'id';
+            if ($field->settings['multiple'] ?? false) {
+                // One grouped count query per field; no collection hydration.
+                foreach ($items as $item) {
+                    $item->setAttribute($field->name.'_summary', 0);
+                }
+                if ($items->isEmpty()) {
+                    continue;
+                }
+                $relation = $items->first()->{$field->name}();
+                $pivot = $relation->getTable();
+                $foreign = $relation->getForeignPivotKeyName();
+                $related = $relation->getRelatedPivotKeyName();
+                $counts = \Illuminate\Support\Facades\DB::table($pivot)->whereIn($foreign, $items->pluck('id'))
+                    ->whereIn($related, $query->select($query->getModel()->qualifyColumn('id')))
+                    ->selectRaw($foreign.' as owner, count(*) as total')->groupBy($foreign)->pluck('total', 'owner');
+                foreach ($items as $item) {
+                    $item->setAttribute($field->name.'_summary', $counts[$item->id] ?? 0);
+                }
+            } else {
+                $labels = $query->whereIn('id', $items->pluck($field->name.'_id')->filter())->pluck($label, 'id');
+                foreach ($items as $item) {
+                    $item->setAttribute($field->name.'_summary', $labels[$item->{$field->name.'_id'}] ?? null);
+                }
+            }
         }
     }
 }

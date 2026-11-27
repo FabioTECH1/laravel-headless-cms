@@ -32,7 +32,7 @@ defineProps<{
                 <!-- Overview Widgets -->
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <!-- Users -->
-                    <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm rounded-lg p-6 flex items-center">
+                    <div v-if="stats.users !== undefined" class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm rounded-lg p-6 flex items-center">
                         <div class="p-3 bg-indigo-100 dark:bg-indigo-900/30 rounded-full mr-4">
                             <svg class="w-8 h-8 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor"
                                 viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -48,7 +48,7 @@ defineProps<{
                     </div>
 
                     <!-- Schemas -->
-                    <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm rounded-lg p-6 flex items-center">
+                    <div v-if="stats.schemas !== undefined" class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm rounded-lg p-6 flex items-center">
                         <div class="p-3 bg-green-100 dark:bg-green-900/30 rounded-full mr-4">
                             <svg class="w-8 h-8 text-green-600 dark:text-green-400" fill="none" stroke="currentColor"
                                 viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -64,7 +64,7 @@ defineProps<{
                     </div>
 
                     <!-- Media -->
-                    <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm rounded-lg p-6 flex items-center">
+                    <div v-if="stats.media_count !== undefined" class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm rounded-lg p-6 flex items-center">
                         <div class="p-3 bg-blue-100 dark:bg-blue-900/30 rounded-full mr-4">
                             <svg class="w-8 h-8 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor"
                                 viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -82,7 +82,7 @@ defineProps<{
                 </div>
 
                 <!-- Content Breakdown -->
-                <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm rounded-lg">
+                <div v-if="stats.content_breakdown !== undefined" class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm rounded-lg">
                     <div class="p-6 text-gray-900 dark:text-white">
                         <h3 class="text-lg font-medium mb-4">Content Volume</h3>
 
@@ -129,7 +129,7 @@ defineProps<{
                 </div>
 
                 <!-- System Info -->
-                <div class="text-right text-xs text-gray-400 dark:text-gray-600">
+                <div v-if="stats.php_version" class="text-right text-xs text-gray-400 dark:text-gray-600">
                     Laravel v{{ stats.laravel_version }} (PHP v{{ stats.php_version }})
                 </div>
 

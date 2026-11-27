@@ -11,7 +11,7 @@ beforeEach(function () {
 });
 
 it('shares user permissions and roles with frontend via inertia', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->create(['can_access_admin' => true]);
     $user->assignRole('editor');
 
     $response = $this->actingAs($user)->get('/admin/dashboard');
@@ -29,7 +29,7 @@ it('shares user permissions and roles with frontend via inertia', function () {
 });
 
 it('super admin has all permissions in frontend', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->create(['can_access_admin' => true]);
     $user->assignRole('super-admin');
 
     $response = $this->actingAs($user)->get('/admin/dashboard');
@@ -41,7 +41,7 @@ it('super admin has all permissions in frontend', function () {
 });
 
 it('editor has limited permissions in frontend', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->create(['can_access_admin' => true]);
     $user->assignRole('editor');
 
     $response = $this->actingAs($user)->get('/admin/dashboard');
@@ -59,7 +59,7 @@ it('editor has limited permissions in frontend', function () {
 });
 
 it('viewer has read-only permissions in frontend', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->create(['can_access_admin' => true]);
     $user->assignRole('viewer');
 
     $response = $this->actingAs($user)->get('/admin/dashboard');
@@ -77,7 +77,7 @@ it('viewer has read-only permissions in frontend', function () {
 });
 
 it('allows authorized users to access protected routes', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->create(['can_access_admin' => true]);
     $user->assignRole('super-admin');
 
     $response = $this->actingAs($user)->get('/admin/schema');

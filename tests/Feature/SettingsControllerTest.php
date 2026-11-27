@@ -9,6 +9,8 @@ use function Pest\Laravel\assertDatabaseHas;
 beforeEach(function () {
     seedCmsRoles();
     $this->user = cmsUser('super-admin', [
+        'is_admin' => true,
+        'can_access_admin' => true,
         'name' => 'Test User',
         'email' => 'test@example.com',
         'password' => bcrypt('password123'),

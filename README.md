@@ -233,3 +233,13 @@ APP_ENV=testing APP_CONFIG_CACHE=/tmp/cms-no-config-cache.php DB_CONNECTION=sqli
 ```
 
 Ensure the config-cache path does not exist. Tests fake public storage and prevent stray HTTP. The singleton contention regression uses a disposable SQLite file and two child PHP processes. Build output is disposable, though Wayfinder generates ignored frontend source. Browser/Dusk and SSR checks are separate and are not covered by these commands.
+
+### Staff access and ownership
+
+Admin panel admission is independent of API roles: an active account needs `is_admin`, or explicit `can_access_admin` plus a current CMS permission. Public registration always creates a nonstaff viewer and cannot request roles or administrator flags. The staff migration backfills only existing administrators and web editor/author assignments; it does not change `is_admin` or roles. Revoking panel access invalidates web sessions and remembered login, while legitimate API tokens remain usable under current permissions. Suspension still revokes tokens.
+
+Only an active account with both `is_admin` and the `super-admin` role can grant staff access or administer roles/webhooks. Other user managers may manage public nonstaff accounts only, create viewers, and cannot grant elevated roles or mutate staff targets. Omitted role/admission fields on updates are preserved.
+
+Content action permissions apply independently of ownership. With `has_ownership`, authors and read-only staff see only their own panel records; editors and administrators may act across owners when they hold the action permission. API writes use the same ownership rule and also require token abilities. Ownerless types continue to use action permissions. Public published API reads remain public; private/draft relation population respects visibility. Authors cannot submit publication fields (including null or draft) without publish permission. Read-only singletons render as lists instead of forcing an edit form; global singleton uniqueness remains unchanged.
+
+Localized lists accept valid locale tags (including tags outside the built-in language suggestions), preserve locale through pagination and save/delete redirects, and default to `en`. Relation list summaries return visible text labels or visible many-relation counts. Uploads remain `file|max:2048` (2 MB), with the existing file-type behavior unchanged; this update does not introduce a type allowlist or certify asset execution safety.

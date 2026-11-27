@@ -5,6 +5,7 @@ import axios from 'axios';
 import { Head } from '@inertiajs/vue3';
 import { useToast } from '@/composables/useToast';
 import { usePermissions } from '@/composables/usePermissions';
+import Modal from '@/Components/Modal.vue';
 import ConfirmModal from '@/Components/ConfirmModal.vue';
 import Input from '@/Components/Input.vue';
 
@@ -41,6 +42,9 @@ const isUploading = ref(false);
 const isCreatingFolder = ref(false);
 const newFolderName = ref('');
 const toast = useToast();
+const uploadError = ref('');
+const folderError = ref('');
+const confirmationError = ref('');
 const { can } = usePermissions();
 const showDeleteConfirm = ref(false);
 const fileToDelete = ref<string | null>(null);
@@ -113,13 +117,15 @@ const createFolder = async () => {
         loadFolders();
     } catch (error: any) {
         console.error('Failed to create folder', error);
-        toast.error(error.response?.data?.message || 'Failed to create folder');
+        folderError.value = error.response?.data?.message || 'Failed to create folder';
+        toast.error(folderError.value);
     } finally {
         isCreatingFolder.value = false;
     }
 };
 
 const deleteFolder = async (id: string) => {
+    confirmationError.value = '';
     folderToDelete.value = id;
     showDeleteFolderConfirm.value = true;
 };
@@ -130,6 +136,7 @@ const confirmDeleteFolder = async () => {
     try {
         await axios.delete(`/admin/media-folders/${folderToDelete.value}`);
         toast.success('Folder deleted successfully');
+        showDeleteFolderConfirm.value = false;
         loadFolders();
         if (currentFolderId.value === folderToDelete.value) {
             currentFolderId.value = null;
@@ -137,10 +144,8 @@ const confirmDeleteFolder = async () => {
         }
     } catch (error: any) {
         console.error('Failed to delete folder', error);
-        toast.error(error.response?.data?.message || 'Failed to delete folder');
-    } finally {
-        showDeleteFolderConfirm.value = false;
-        folderToDelete.value = null;
+        confirmationError.value = error.response?.data?.message || 'Failed to delete folder';
+        toast.error(confirmationError.value);
     }
 };
 
@@ -148,11 +153,13 @@ const uploadFile = async (event: Event) => {
     const target = event.target as HTMLInputElement;
     if (!target.files || target.files.length === 0) return;
 
+    uploadError.value = '';
     const file = target.files[0];
 
     // Check file size (server limit is 2MB)
     if (file.size > 2 * 1024 * 1024) {
-        toast.error('File size exceeds the server limit of 2MB.');
+        uploadError.value = 'File size exceeds the server limit of 2 MB.';
+        toast.error(uploadError.value);
         target.value = '';
         return;
     }
@@ -188,6 +195,7 @@ const uploadFile = async (event: Event) => {
             }
         }
 
+        uploadError.value = errorMessage;
         toast.error(errorMessage);
     } finally {
         isUploading.value = false;
@@ -196,6 +204,7 @@ const uploadFile = async (event: Event) => {
 };
 
 const deleteFile = async (id: string) => {
+    confirmationError.value = '';
     fileToDelete.value = id;
     showDeleteConfirm.value = true;
 };
@@ -209,11 +218,11 @@ const confirmDelete = async () => {
         selectedFile.value = null;
         toast.success('File deleted successfully');
         showDeleteConfirm.value = false;
+        fileToDelete.value = null;
     } catch (error) {
         console.error('Delete failed', error);
-        toast.error('Delete failed. Please try again.');
-    } finally {
-        fileToDelete.value = null;
+        confirmationError.value = 'Delete failed. Please try again.';
+        toast.error(confirmationError.value);
     }
 };
 
@@ -315,11 +324,11 @@ onMounted(() => {
                             d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
                     </svg>
                     <p class="text-gray-500 dark:text-gray-400 mb-4">No media files yet</p>
-                    <button @click="showUploadModal = true"
+                    <button v-if="can('upload-media')" @click="showUploadModal = true"
                         class="bg-indigo-600 text-white px-4 py-2 rounded-md hover:bg-indigo-700 transition-colors">
                         Upload Your First File
                     </button>
-                    <button @click="showCreateFolderModal = true"
+                    <button v-if="can('upload-media')" @click="showCreateFolderModal = true"
                         class="ml-2 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600 px-4 py-2 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors">
                         Create Folder
                     </button>
@@ -345,8 +354,8 @@ onMounted(() => {
                         </div>
 
                         <!-- Delete Folder Button -->
-                        <button v-if="can('delete-media')" @click.stop="deleteFolder(folder.id)"
-                            class="absolute top-2 right-2 p-1 text-gray-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity bg-white dark:bg-gray-800 rounded-full shadow-sm">
+                        <button v-if="can('delete-media')" :aria-label="`Delete folder ${folder.name}`" @click.stop="deleteFolder(folder.id)"
+                            class="absolute top-2 right-2 p-1 text-gray-400 hover:text-red-500 opacity-100 sm:opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity bg-white dark:bg-gray-800 rounded-full shadow-sm">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
                                 stroke="currentColor" class="w-4 h-4">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
@@ -355,36 +364,36 @@ onMounted(() => {
                     </div>
 
                     <!-- Files -->
-                    <div v-for="file in media" :key="file.id" @click="selectedFile = file"
-                        class="aspect-square bg-white dark:bg-gray-800 rounded-lg overflow-hidden cursor-pointer hover:ring-2 hover:ring-indigo-500 transition-all shadow-sm">
-                        <div class="h-full flex flex-col">
-                            <div class="flex-1 flex items-center justify-center bg-gray-100 dark:bg-gray-700 p-2">
+                    <button v-for="file in media" :key="file.id" type="button" :aria-label="`View file ${file.filename}`"
+                        @click="($event.currentTarget as HTMLButtonElement).focus(); selectedFile = file"
+                        class="aspect-square bg-white dark:bg-gray-800 rounded-lg overflow-hidden cursor-pointer hover:ring-2 hover:ring-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500 transition-all shadow-sm text-left">
+                        <span class="h-full flex flex-col">
+                            <span class="flex-1 flex items-center justify-center bg-gray-100 dark:bg-gray-700 p-2">
                                 <img v-if="file.mime_type.startsWith('image/')" :src="file.url"
                                     :alt="file.alt_text || file.filename"
                                     class="max-w-full max-h-full object-contain" />
-                                <div v-else class="text-gray-400 text-center">
+                                <span v-else class="text-gray-400 text-center">
                                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
                                         stroke-width="1.5" stroke="currentColor" class="w-12 h-12 mx-auto">
                                         <path stroke-linecap="round" stroke-linejoin="round"
                                             d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
                                     </svg>
-                                </div>
-                            </div>
-                            <div class="p-2 bg-white dark:bg-gray-800">
-                                <p class="text-xs text-gray-900 dark:text-white truncate">{{ file.filename }}</p>
-                                <p class="text-xs text-gray-500 dark:text-gray-400">{{ formatFileSize(file.size) }}</p>
-                            </div>
-                        </div>
-                    </div>
+                                </span>
+                            </span>
+                            <span class="block p-2 bg-white dark:bg-gray-800">
+                                <span class="block text-xs text-gray-900 dark:text-white truncate">{{ file.filename }}</span>
+                                <span class="block text-xs text-gray-500 dark:text-gray-400">{{ formatFileSize(file.size) }}</span>
+                            </span>
+                        </span>
+                    </button>
                 </div>
 
                 <!-- Create Folder Modal -->
-                <div v-if="showCreateFolderModal"
-                    class="fixed inset-0 bg-gray-900/10 dark:bg-black/20 backdrop-blur flex items-center justify-center z-50 p-4"
-                    @click.self="showCreateFolderModal = false">
-                    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-sm w-full">
+                <Modal :show="!!showCreateFolderModal" title="New Folder" max-width="sm" @close="showCreateFolderModal = false">
+                    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full">
                         <div class="p-6">
                             <h3 class="text-lg font-bold mb-4 text-gray-900 dark:text-white">New Folder</h3>
+                            <p v-if="folderError" role="alert" class="text-red-600 mb-3">{{ folderError }}</p>
                             <Input id="folderName" v-model="newFolderName" label="Folder Name"
                                 placeholder="e.g. Vacation Photos" @keyup.enter="createFolder" />
                         </div>
@@ -399,13 +408,11 @@ onMounted(() => {
                             </button>
                         </div>
                     </div>
-                </div>
+                </Modal>
 
                 <!-- Upload Modal -->
-                <div v-if="showUploadModal"
-                    class="fixed inset-0 bg-gray-900/10 dark:bg-black/20 backdrop-blur flex items-center justify-center z-50 p-4"
-                    @click.self="showUploadModal = false">
-                    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full">
+                <Modal :show="!!showUploadModal" title="Upload File" max-width="md" @close="showUploadModal = false">
+                    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full">
                         <div class="p-6">
                             <h3 class="text-lg font-bold mb-4 text-gray-900 dark:text-white">Upload File</h3>
 
@@ -422,13 +429,14 @@ onMounted(() => {
                                         class="text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 font-medium">
                                         Choose a file
                                     </span>
-                                    <span class="text-gray-500 dark:text-gray-400"> or drag and drop</span>
-                                    <input type="file" @change="uploadFile" :disabled="isUploading" class="hidden" />
+                                    <span class="text-gray-500 dark:text-gray-400"></span>
+                                    <input type="file" @change="uploadFile" :disabled="isUploading" class="block w-full mt-3 text-sm" />
                                 </label>
-                                <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">PNG, JPG, GIF, PDF up to 10MB
+                                <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">Files up to 2 MB
                                 </p>
                             </div>
 
+                            <p v-if="uploadError" role="alert" class="text-red-600 mt-3">{{ uploadError }}</p>
                             <div v-if="isUploading" class="mt-4">
                                 <div
                                     class="flex items-center justify-center gap-2 text-indigo-600 dark:text-indigo-400">
@@ -447,19 +455,17 @@ onMounted(() => {
                             </button>
                         </div>
                     </div>
-                </div>
+                </Modal>
 
                 <!-- File Details Modal -->
-                <div v-if="selectedFile"
-                    class="fixed inset-0 bg-gray-900/50 dark:bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4"
-                    @click.self="selectedFile = null">
-                    <div
+                <Modal :show="!!selectedFile" title="File details" @close="selectedFile = null">
+                    <div v-if="selectedFile"
                         class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl p-6 max-w-3xl w-full max-h-[90vh] overflow-y-auto flex flex-col">
                         <div
                             class="flex justify-between items-center mb-6 border-b border-gray-100 dark:border-gray-700 pb-4">
                             <h3 class="text-xl font-bold text-gray-900 dark:text-white truncate pr-4">{{
                                 selectedFile.filename }}</h3>
-                            <button @click="selectedFile = null"
+                            <button aria-label="Close file details" @click="selectedFile = null"
                                 class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors p-1 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700">
                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"
                                     stroke="currentColor" class="w-5 h-5">
@@ -530,7 +536,7 @@ onMounted(() => {
                                     <div class="col-span-2">
                                         <label
                                             class="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1">Folder</label>
-                                        <select :value="selectedFile.folder_id || ''"
+                                        <select aria-label="Move file to folder" :value="selectedFile.folder_id || ''"
                                             @change="moveFile(selectedFile, ($event.target as HTMLSelectElement).value)"
                                             class="bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white text-sm rounded-lg focus:ring-indigo-500 focus:border-indigo-500 block w-full p-2.5">
                                             <option value="">(Root)</option>
@@ -551,7 +557,7 @@ onMounted(() => {
                         </div>
 
                         <div class="mt-auto flex justify-end gap-3 pt-6 border-t border-gray-100 dark:border-gray-700">
-                            <button @click="selectedFile = null"
+                            <button aria-label="Close file details" @click="selectedFile = null"
                                 class="px-4 py-2 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 font-medium transition-colors shadow-sm">
                                 Close
                             </button>
@@ -561,16 +567,16 @@ onMounted(() => {
                             </button>
                         </div>
                     </div>
-                </div>
+                </Modal>
 
                 <!-- Delete Confirmation Modal -->
-                <ConfirmModal :show="showDeleteConfirm" title="Delete File"
+                <ConfirmModal :error="confirmationError" :show="showDeleteConfirm" title="Delete File"
                     content="Are you sure you want to delete this file? This action cannot be undone."
                     confirm-text="Delete File" @close="showDeleteConfirm = false" @confirm="confirmDelete" />
 
                 <!-- Delete Folder Confirmation Modal -->
-                <ConfirmModal :show="showDeleteFolderConfirm" title="Delete Folder"
-                    content="Are you sure you want to delete this folder? All files inside it will be deleted! This action cannot be undone."
+                <ConfirmModal :error="confirmationError" :show="showDeleteFolderConfirm" title="Delete Folder"
+                    content="Delete this folder? It must contain no files. Child folders will be moved to the root. This action cannot be undone."
                     confirm-text="Delete Folder" @close="showDeleteFolderConfirm = false"
                     @confirm="confirmDeleteFolder" />
             </div>

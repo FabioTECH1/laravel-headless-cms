@@ -38,6 +38,7 @@ class RegisterController extends Controller
                 'email' => $validated['email'],
                 'password' => Hash::make($validated['password']),
                 'is_admin' => true,
+                'can_access_admin' => true,
             ]);
 
             // Assign super-admin role to first user

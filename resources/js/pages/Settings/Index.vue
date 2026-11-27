@@ -9,6 +9,8 @@ import { useToast } from '@/composables/useToast';
 import ConfirmModal from '@/Components/ConfirmModal.vue';
 import { ref } from 'vue';
 
+import { usePermissions } from '@/composables/usePermissions';
+const { can, isSuperAdmin } = usePermissions();
 const toast = useToast();
 const confirmingRevocation = ref(false);
 const tokenToRevoke = ref<number | null>(null);
@@ -98,7 +100,7 @@ const confirmRevocation = (id: number) => {
 const revokeToken = () => {
     if (tokenToRevoke.value) {
         useForm({}).delete(route('admin.settings.tokens.destroy', tokenToRevoke.value), {
-            onFinish: () => {
+            onSuccess: () => {
                 confirmingRevocation.value = false;
                 tokenToRevoke.value = null;
                 toast.success('Token revoked successfully');
@@ -173,7 +175,7 @@ const copyToken = () => {
                 </div>
 
                 <!-- Profile Settings -->
-                <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg p-6">
+                <div v-if="can('edit-settings')" class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg p-6">
                     <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-6">Profile Settings</h2>
 
                     <form @submit.prevent="updateProfile" class="space-y-6">
@@ -193,7 +195,7 @@ const copyToken = () => {
                 </div>
 
                 <!-- Change Password -->
-                <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg p-6">
+                <div v-if="can('edit-settings')" class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg p-6">
                     <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-6">Change Password</h2>
 
                     <form @submit.prevent="updatePassword" class="space-y-6">
@@ -215,7 +217,7 @@ const copyToken = () => {
                 </div>
 
                 <!-- API Tokens -->
-                <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg p-6">
+                <div v-if="can('manage-api-tokens')" class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg p-6">
                     <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-6">API Access Tokens</h2>
 
                     <!-- New Token Alert -->
@@ -306,7 +308,7 @@ const copyToken = () => {
                     confirm-text="Revoke Token" @close="confirmingRevocation = false" @confirm="revokeToken" />
 
                 <!-- System Status -->
-                <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg p-6">
+                <div v-if="isSuperAdmin()" class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg p-6">
                     <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-6">System Status</h2>
 
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">

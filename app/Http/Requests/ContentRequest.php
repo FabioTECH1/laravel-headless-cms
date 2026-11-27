@@ -159,6 +159,7 @@ class ContentRequest extends FormRequest
                     if ($this->is('api/*') && ! \App\Services\ContentAccess::allows($this->user(), 'edit-content', 'content:preview')) {
                         $query->published();
                     }
+                    \App\Services\ContentAccess::scope($query, $target, $this->user());
                     if (! $query->whereKey($value)->exists()) {
                         $fail('The selected relation does not exist or is unavailable.');
                     }
@@ -239,6 +240,8 @@ class ContentRequest extends FormRequest
             }
 
             switch ($field->type) {
+                case 'json': $fieldRules[] = 'array';
+                    break;
                 case 'integer': $fieldRules[] = 'integer';
                     break;
                 case 'boolean': $fieldRules[] = 'boolean';

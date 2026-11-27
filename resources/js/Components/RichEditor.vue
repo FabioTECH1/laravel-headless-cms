@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import { useEditor, EditorContent } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
-import { watch, onBeforeUnmount } from 'vue'
+import { watch, onBeforeUnmount, useId } from 'vue'
 
 const props = defineProps<{
+    id?: string
+    label?: string
+    error?: string
+    required?: boolean
     modelValue: string
 }>()
 
@@ -11,6 +15,8 @@ const emit = defineEmits<{
     (e: 'update:modelValue', value: string): void
 }>()
 
+defineOptions({ inheritAttrs: false });
+const generatedId = useId();
 const editor = useEditor({
     extensions: [
         StarterKit,
@@ -18,6 +24,13 @@ const editor = useEditor({
     content: props.modelValue,
     editorProps: {
         attributes: {
+            id: props.id || generatedId,
+            role: 'textbox',
+            'aria-label': props.label || 'Rich text',
+            'aria-multiline': 'true',
+            'aria-required': String(!!props.required),
+            'aria-invalid': String(!!props.error),
+            'aria-describedby': props.error ? (props.id || generatedId) + '-error' : '',
             class: 'prose prose-sm dark:prose-invert max-w-none focus:outline-none min-h-[150px] p-4 text-gray-900 dark:text-gray-100',
         },
     },
@@ -25,6 +38,8 @@ const editor = useEditor({
         emit('update:modelValue', editor.value?.getHTML() || '')
     },
 })
+
+watch(() => props.error, error => editor.value?.setOptions({ editorProps: { attributes: { 'aria-invalid': String(!!error), 'aria-describedby': error ? (props.id || generatedId) + '-error' : '' } } }));
 
 // Watch modelValue for external changes (e.g. initial load)
 watch(() => props.modelValue, (newValue) => {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, useId } from 'vue';
 
 const props = defineProps<{
     modelValue?: string | number | null | Array<string | number>;
@@ -17,7 +17,9 @@ const emit = defineEmits<{
     'update:modelValue': [value: string | number | null | Array<string | number>];
 }>();
 
-const inputId = computed(() => props.id || `select-${Math.random().toString(36).substr(2, 9)}`);
+defineOptions({ inheritAttrs: false });
+const generatedId = useId();
+const inputId = computed(() => props.id || generatedId);
 
 const handleChange = (event: Event) => {
     const target = event.target as HTMLSelectElement;
@@ -40,7 +42,7 @@ const handleChange = (event: Event) => {
             <span v-if="required" class="text-red-500">*</span>
         </label>
         <div class="relative">
-            <select :id="inputId" :value="modelValue" :required="required" :disabled="disabled" :multiple="multiple"
+            <select :id="inputId" v-bind="$attrs" :aria-invalid="!!error" :aria-describedby="error ? inputId + '-error' : undefined" :value="modelValue" :required="required" :disabled="disabled" :multiple="multiple"
                 @change="handleChange"
                 class="w-full px-4 py-2.5 text-sm text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-800 border rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 disabled:opacity-50 disabled:cursor-not-allowed appearance-none cursor-pointer"
                 :class="[
@@ -59,6 +61,6 @@ const handleChange = (event: Event) => {
                 </svg>
             </div>
         </div>
-        <p v-if="error" class="mt-1.5 text-sm text-red-600 dark:text-red-400">{{ error }}</p>
+        <p :id="inputId + '-error'" v-if="error" role="alert" class="mt-1.5 text-sm text-red-600 dark:text-red-400">{{ error }}</p>
     </div>
 </template>

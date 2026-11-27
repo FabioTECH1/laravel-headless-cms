@@ -14,7 +14,7 @@ export function usePermissions() {
     };
 
     const isSuperAdmin = (): boolean => {
-        return hasRole('super-admin');
+        return !!page.props.auth?.user?.is_admin && hasRole('super-admin');
     };
 
     return { can, hasRole, isSuperAdmin };

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, useId } from 'vue';
 
 const props = defineProps<{
     modelValue?: string | number;
@@ -16,7 +16,9 @@ const emit = defineEmits<{
     'update:modelValue': [value: string | number];
 }>();
 
-const inputId = computed(() => props.id || `input-${Math.random().toString(36).substr(2, 9)}`);
+defineOptions({ inheritAttrs: false });
+const generatedId = useId();
+const inputId = computed(() => props.id || generatedId);
 const showPassword = ref(false);
 
 const inputType = computed(() => {
@@ -39,7 +41,7 @@ const handleInput = (event: Event) => {
             <span v-if="required" class="text-red-500">*</span>
         </label>
         <div class="relative">
-            <input :id="inputId" :type="inputType" :value="modelValue" :placeholder="placeholder" :required="required"
+            <input :id="inputId" v-bind="$attrs" :aria-invalid="!!error" :aria-describedby="error ? inputId + '-error' : undefined" :type="inputType" :value="modelValue" :placeholder="placeholder" :required="required"
                 :disabled="disabled" @input="handleInput"
                 class="w-full px-4 py-2.5 text-sm text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-800 border rounded-lg transition-all duration-200 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:outline-none focus:ring-2 disabled:opacity-50 disabled:cursor-not-allowed"
                 :class="[
@@ -48,7 +50,7 @@ const handleInput = (event: Event) => {
                         : 'border-gray-300 dark:border-gray-600 focus:border-indigo-500 focus:ring-indigo-500/20 hover:border-gray-400 dark:hover:border-gray-500',
                     type === 'password' ? 'pr-10' : ''
                 ]" />
-            <button v-if="type === 'password'" type="button" @click="showPassword = !showPassword"
+            <button v-if="type === 'password'" :aria-label="showPassword ? 'Hide password' : 'Show password'" type="button" @click="showPassword = !showPassword"
                 class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 focus:outline-none">
                 <svg v-if="showPassword" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
                     stroke-width="1.5" stroke="currentColor" class="size-5">
@@ -63,6 +65,6 @@ const handleInput = (event: Event) => {
                 </svg>
             </button>
         </div>
-        <p v-if="error" class="mt-1.5 text-sm text-red-600 dark:text-red-400">{{ error }}</p>
+        <p :id="inputId + '-error'" v-if="error" role="alert" class="mt-1.5 text-sm text-red-600 dark:text-red-400">{{ error }}</p>
     </div>
 </template>

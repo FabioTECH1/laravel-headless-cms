@@ -71,7 +71,7 @@ it('allows editor operations but enforces token limits and live permission revoc
 });
 
 it('requires publishing authority for every publication representation in API and admin', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->create(['can_access_admin' => true]);
     $user->assignRole('author');
     $token = securityToken($this, $user);
     foreach ([['status' => 'published'], ['status' => 'draft'], ['published_at' => now()->toDateTimeString()], ['published_at' => null]] as $publication) {
@@ -91,7 +91,8 @@ it('keeps ownership restrictions for otherwise authorized tokens', function () {
     $owned = $this->manager->createType('OwnedSecurity', [['name' => 'title', 'type' => 'text']], true, true);
     $owner = User::factory()->create();
     $other = User::factory()->create();
-    $other->assignRole('editor');
+    $other->assignRole('author');
+    $other->givePermissionTo('delete-content');
     $item = (new DynamicEntity)->bind($owned->slug)->create(['title' => 'Owned', 'user_id' => $owner->id]);
     securityBearer($this, securityToken($this, $other));
     $this->putJson('/api/content/'.$owned->slug.'/'.$item->id, ['title' => 'Attack'])->assertForbidden();

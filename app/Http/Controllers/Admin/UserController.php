@@ -17,15 +17,15 @@ class UserController extends Controller
     {
         $users = User::query()
             ->with('roles')
+            ->when(! $request->user()->isPrivilegedAdmin(), fn ($q) => $q->where('is_admin', false)->where('can_access_admin', false)->whereDoesntHave('roles', fn ($r) => $r->whereIn('name', ['super-admin', 'editor', 'author'])))
             ->when($request->search, function ($query, $search) {
-                $query->where('name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%");
+                $query->where(fn ($q) => $q->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"));
             })
             ->latest()
             ->paginate(10)
             ->withQueryString();
 
-        $roles = Role::all();
+        $roles = Role::where('guard_name', 'web')->when(! $request->user()->isPrivilegedAdmin(), fn ($q) => $q->where('name', 'viewer'))->get();
 
         return Inertia::render('Admin/Users/Index', [
             'users' => $users,
@@ -42,7 +42,8 @@ class UserController extends Controller
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
-            'is_admin' => $validated['role'] === 'super-admin',
+            'is_admin' => $request->user()->isPrivilegedAdmin() && $validated['role'] === 'super-admin',
+            'can_access_admin' => $request->user()->isPrivilegedAdmin() && ($validated['can_access_admin'] ?? in_array($validated['role'], ['editor', 'author', 'super-admin'])),
             'must_change_password' => true,
         ]);
 
@@ -59,7 +60,8 @@ class UserController extends Controller
         $user->update([
             'name' => $validated['name'],
             'email' => $validated['email'],
-            'is_admin' => isset($validated['role']) && $validated['role'] === 'super-admin',
+            ...($request->user()->isPrivilegedAdmin() && isset($validated['role']) ? ['is_admin' => $validated['role'] === 'super-admin'] : []),
+            ...($request->user()->isPrivilegedAdmin() && array_key_exists('can_access_admin', $validated) ? ['can_access_admin' => $validated['can_access_admin']] : []),
         ]);
 
         if ($request->filled('password')) {
@@ -78,6 +80,7 @@ class UserController extends Controller
 
     public function destroy(User $user)
     {
+        abort_unless(auth()->user()->isPrivilegedAdmin() || (! $user->is_admin && ! $user->can_access_admin && ! $user->hasRole(['super-admin', 'editor', 'author'])), 403);
         if ($user->id === Auth::id()) {
             return redirect()->back()->with('error', 'You cannot delete your own account.');
         }
@@ -90,6 +93,7 @@ class UserController extends Controller
 
     public function suspend(User $user)
     {
+        abort_unless(auth()->user()->isPrivilegedAdmin() || (! $user->is_admin && ! $user->can_access_admin && ! $user->hasRole(['super-admin', 'editor', 'author'])), 403);
         if ($user->id === Auth::id()) {
             return redirect()->back()->with('error', 'You cannot suspend your own account.');
         }
@@ -102,6 +106,7 @@ class UserController extends Controller
 
     public function unsuspend(User $user)
     {
+        abort_unless(auth()->user()->isPrivilegedAdmin() || (! $user->is_admin && ! $user->can_access_admin && ! $user->hasRole(['super-admin', 'editor', 'author'])), 403);
         $user->update(['suspended_at' => null]);
 
         return redirect()->back()

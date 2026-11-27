@@ -24,6 +24,8 @@ class UserFactory extends Factory
     public function definition(): array
     {
         return [
+            'is_admin' => false,
+            'can_access_admin' => false,
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
@@ -35,6 +37,11 @@ class UserFactory extends Factory
     /**
      * Indicate that the model's email address should be unverified.
      */
+    public function staff(): static
+    {
+        return $this->state(fn () => ['can_access_admin' => true]);
+    }
+
     public function unverified(): static
     {
         return $this->state(fn (array $attributes) => [

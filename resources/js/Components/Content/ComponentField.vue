@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, useId } from 'vue';
 defineOptions({ name: 'ComponentField' });
+import JsonInput from '@/Components/JsonInput.vue';
 import Input from '@/Components/Input.vue';
 import Select from '@/Components/Select.vue';
 import RichEditor from '@/Components/RichEditor.vue';
 
+const instanceId = useId();
 const props = defineProps<{
     modelValue: Record<string, any>;
     componentId: number;
@@ -38,54 +40,55 @@ const updateField = (key: string, value: any) => {
 
         <div v-for="field in componentSchema.fields" :key="field.name">
             <!-- Text Input -->
-            <Input v-if="field.type === 'text'" :id="`${componentSchema.slug}_${field.name}`"
-                :model-value="modelValue[field.name]" @update:model-value="(val) => updateField(field.name, val)"
+            <Input v-if="field.type === 'text'" :id="`${instanceId}_${field.name}`"
+                :required="field.settings?.required" :model-value="modelValue[field.name]" @update:model-value="(val) => updateField(field.name, val)"
                 :label="field.name.replace(/_/g, ' ')" />
 
             <!-- Integer Input -->
-            <Input v-if="field.type === 'integer'" :id="`${componentSchema.slug}_${field.name}`"
-                :model-value="modelValue[field.name]" @update:model-value="(val) => updateField(field.name, val)"
+            <Input v-if="field.type === 'integer'" :id="`${instanceId}_${field.name}`"
+                :required="field.settings?.required" :model-value="modelValue[field.name]" @update:model-value="(val) => updateField(field.name, val)"
                 type="number" :label="field.name.replace(/_/g, ' ')" />
 
             <!-- Long Text -->
             <div v-if="field.type === 'longtext'">
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5 capitalize">
+                <label :for="`${instanceId}_${field.name}`" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5 capitalize">
                     {{ field.name.replace(/_/g, ' ') }}
                 </label>
-                <RichEditor :model-value="modelValue[field.name]"
+                <RichEditor :id="`${instanceId}_${field.name}`" :label="field.name.replace(/_/g, ' ')" :required="field.settings?.required" :model-value="modelValue[field.name]"
                     @update:model-value="(val) => updateField(field.name, val)" />
             </div>
 
             <!-- Checkbox -->
             <div v-if="field.type === 'boolean'" class="flex items-center">
-                <input :id="`${componentSchema.slug}_${field.name}`" :checked="modelValue[field.name]"
+                <input :id="`${instanceId}_${field.name}`" :checked="modelValue[field.name]"
                     @change="(e) => updateField(field.name, (e.target as HTMLInputElement).checked)" type="checkbox"
                     class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700 rounded" />
-                <label :for="`${componentSchema.slug}_${field.name}`"
+                <label :for="`${instanceId}_${field.name}`"
                     class="ml-2 block text-sm text-gray-900 dark:text-gray-300 capitalize">
                     {{ field.name.replace(/_/g, ' ') }}
                 </label>
             </div>
 
             <!-- DateTime -->
-            <Input v-if="field.type === 'datetime'" :id="`${componentSchema.slug}_${field.name}`"
-                :model-value="modelValue[field.name]" @update:model-value="(val) => updateField(field.name, val)"
+            <Input v-if="field.type === 'datetime'" :id="`${instanceId}_${field.name}`"
+                :required="field.settings?.required" :model-value="modelValue[field.name]" @update:model-value="(val) => updateField(field.name, val)"
                 type="datetime-local" :label="field.name.replace(/_/g, ' ')" />
 
             <!-- Enum -->
-            <Select v-if="field.type === 'enum'" :id="`${componentSchema.slug}_${field.name}`"
-                :model-value="modelValue[field.name]" @update:model-value="(val) => updateField(field.name, val)"
+            <Select v-if="field.type === 'enum'" :id="`${instanceId}_${field.name}`"
+                :required="field.settings?.required" :model-value="modelValue[field.name]" @update:model-value="(val) => updateField(field.name, val)"
                 :label="field.name.replace(/_/g, ' ')"
                 :options="(field.settings?.options || []).map((opt: string) => ({ value: opt, label: opt }))" />
 
             <!-- Email Input -->
-            <Input v-if="field.type === 'email'" :id="`${componentSchema.slug}_${field.name}`"
-                :model-value="modelValue[field.name]" @update:model-value="(val) => updateField(field.name, val)"
+            <Input v-if="field.type === 'email'" :id="`${instanceId}_${field.name}`"
+                :required="field.settings?.required" :model-value="modelValue[field.name]" @update:model-value="(val) => updateField(field.name, val)"
                 type="email" :label="field.name.replace(/_/g, ' ')" />
 
+            <JsonInput v-if="field.type === 'json'" :model-value="modelValue[field.name]" :label="field.name.replace(/_/g, ' ')" :required="field.settings?.required" @update:model-value="value => updateField(field.name, value)" />
             <!-- Recursive Component -->
             <div v-if="field.type === 'component'">
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5 capitalize">
+                <label :for="`${instanceId}_${field.name}`" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5 capitalize">
                     {{ field.name.replace(/_/g, ' ') }}
                 </label>
                 <div v-if="modelValue[field.name]" class="pl-4 border-l-2 border-indigo-200 dark:border-indigo-900">

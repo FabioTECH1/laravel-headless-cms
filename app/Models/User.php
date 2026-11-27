@@ -25,6 +25,7 @@ class User extends Authenticatable
         'email',
         'password',
         'is_admin',
+        'can_access_admin',
         'must_change_password',
         'suspended_at',
     ];
@@ -50,6 +51,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_admin' => 'boolean',
+            'can_access_admin' => 'boolean',
             'must_change_password' => 'boolean',
             'suspended_at' => 'datetime',
         ];
@@ -58,7 +60,7 @@ class User extends Authenticatable
     protected static function booted(): void
     {
         static::updating(function (self $user) {
-            if ($user->isDirty('suspended_at')) {
+            if ($user->isDirty('suspended_at') || ($user->isDirty('can_access_admin') && ! $user->can_access_admin)) {
                 $user->session_version = (int) $user->session_version + 1;
                 $user->remember_token = null;
             }
@@ -68,6 +70,16 @@ class User extends Authenticatable
                 $user->tokens()->delete();
             }
         });
+    }
+
+    public function isPrivilegedAdmin(): bool
+    {
+        return ! $this->suspended_at && $this->is_admin && $this->hasRole('super-admin');
+    }
+
+    public function canAccessAdmin(): bool
+    {
+        return ! $this->suspended_at && ($this->is_admin || ($this->can_access_admin && $this->getAllPermissions()->contains(fn ($permission) => in_array($permission->name, ['view-content', 'create-content', 'edit-content', 'delete-content', 'publish-content', 'view-schema', 'create-schema', 'edit-schema', 'delete-schema', 'view-media', 'upload-media', 'edit-media', 'delete-media', 'view-users', 'create-users', 'edit-users', 'delete-users', 'view-settings', 'edit-settings', 'manage-api-tokens']))));
     }
 
     public function scopeActive($query)

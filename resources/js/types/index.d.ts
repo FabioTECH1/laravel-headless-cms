@@ -17,6 +17,8 @@ export type AppPageProps<T extends Record<string, unknown> = Record<string, unkn
 };
 
 export interface User {
+    is_admin: boolean;
+    can_access_admin: boolean;
     id: string;
     name: string;
     email: string;

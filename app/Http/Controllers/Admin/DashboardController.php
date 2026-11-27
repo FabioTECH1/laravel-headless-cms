@@ -6,44 +6,38 @@ use App\Http\Controllers\Controller;
 use App\Models\ContentType;
 use App\Models\MediaFile;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 
 class DashboardController extends Controller
 {
     public function index()
     {
-        $contentStats = ContentType::where('is_component', false)->get()->map(function ($type) {
-            $tableName = \Illuminate\Support\Str::plural(\Illuminate\Support\Str::snake($type->name));
-            $count = 0;
-            if (Schema::hasTable($tableName)) {
-                $count = DB::table($tableName)->count();
-            }
+        $user = auth()->user();
+        $stats = [];
+        if ($user->can('view-content')) {
+            $stats['content_breakdown'] = ContentType::where('is_component', false)->get()->map(function ($type) use ($user) {
+                $query = (new \App\Models\DynamicEntity)->bind($type->slug)->newQuery();
+                \App\Services\ContentAccess::scope($query, $type, $user);
 
-            return [
-                'name' => $type->name,
-                'slug' => $type->slug,
-                'count' => $count,
-                'url' => route('admin.content.index', $type->slug),
-            ];
-        });
+                return ['name' => $type->name, 'slug' => $type->slug, 'count' => $query->count(), 'url' => route('admin.content.index', $type->slug)];
+            });
+        }
+        if ($user->can('view-users')) {
+            $stats['users'] = User::count();
+        }
+        if ($user->can('view-schema')) {
+            $stats['schemas'] = ContentType::where('is_component', false)->count();
+        }
+        if ($user->can('view-media')) {
+            $stats['media_count'] = MediaFile::count();
+            $stats['media_size'] = $this->formatSize(MediaFile::sum('size'));
+        }
+        if ($user->isPrivilegedAdmin()) {
+            $stats['php_version'] = phpversion();
+            $stats['laravel_version'] = app()->version();
+        }
 
-        // Calculate media size in MB or GB
-        $mediaSize = MediaFile::sum('size'); // Assuming size is in bytes
-        $mediaSizeFormatted = $this->formatSize($mediaSize);
-
-        return Inertia::render('Admin/Dashboard', [
-            'stats' => [
-                'users' => User::count(),
-                'schemas' => ContentType::where('is_component', false)->count(),
-                'media_count' => MediaFile::count(),
-                'media_size' => $mediaSizeFormatted,
-                'content_breakdown' => $contentStats,
-                'php_version' => phpversion(),
-                'laravel_version' => app()->version(),
-            ],
-        ]);
+        return Inertia::render('Admin/Dashboard', ['stats' => $stats]);
     }
 
     private function formatSize($bytes)

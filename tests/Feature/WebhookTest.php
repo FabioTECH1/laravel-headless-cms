@@ -24,7 +24,7 @@ class WebhookTest extends TestCase
 
     public function test_can_create_webhook()
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['is_admin' => true, 'can_access_admin' => true]);
         $user->assignRole('super-admin');
 
         $response = $this->actingAs($user)->post('/admin/webhooks', [
@@ -42,7 +42,7 @@ class WebhookTest extends TestCase
 
     public function test_can_update_webhook()
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['is_admin' => true, 'can_access_admin' => true]);
         $user->assignRole('super-admin');
 
         $webhook = Webhook::create([
@@ -68,7 +68,7 @@ class WebhookTest extends TestCase
 
     public function test_can_delete_webhook()
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['is_admin' => true, 'can_access_admin' => true]);
         $user->assignRole('super-admin');
 
         $webhook = Webhook::create([

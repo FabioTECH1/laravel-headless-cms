@@ -242,7 +242,7 @@ const copySecretFromList = (secret: string) => {
         </div>
 
         <!-- Create/Edit Modal -->
-        <Modal :show="showingModal" @close="closeModal">
+        <Modal :title="editingWebhook ? 'Edit webhook' : 'Create webhook'" :show="showingModal" @close="closeModal">
             <div class="p-6">
                 <h2 class="text-lg font-medium text-gray-900 dark:text-gray-100">
                     {{ editingWebhook ? 'Edit Webhook' : 'Create Webhook' }}
@@ -268,23 +268,23 @@ const copySecretFromList = (secret: string) => {
                     </div>
 
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        <label for="webhook-name" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                             Name <span class="text-red-500">*</span>
                         </label>
-                        <input v-model="form.name" type="text" required
+                        <input id="webhook-name" v-model="form.name" type="text" required :aria-invalid="!!form.errors.name" :aria-describedby="form.errors.name ? 'webhook-name-error' : undefined"
                             class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white" />
-                        <p v-if="form.errors.name" class="mt-1 text-sm text-red-600 dark:text-red-400">
+                        <p v-if="form.errors.name" id="webhook-name-error" role="alert" class="mt-1 text-sm text-red-600 dark:text-red-400">
                             {{ form.errors.name }}
                         </p>
                     </div>
 
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        <label for="webhook-url" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                             URL <span class="text-red-500">*</span>
                         </label>
-                        <input v-model="form.url" type="url" required placeholder="https://example.com/webhook"
+                        <input id="webhook-url" v-model="form.url" type="url" required placeholder="https://example.com/webhook" :aria-invalid="!!form.errors.url" :aria-describedby="form.errors.url ? 'webhook-url-error' : undefined"
                             class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white" />
-                        <p v-if="form.errors.url" class="mt-1 text-sm text-red-600 dark:text-red-400">
+                        <p v-if="form.errors.url" id="webhook-url-error" role="alert" class="mt-1 text-sm text-red-600 dark:text-red-400">
                             {{ form.errors.url }}
                         </p>
                     </div>
@@ -311,9 +311,9 @@ const copySecretFromList = (secret: string) => {
                     </div>
 
                     <div class="flex items-center">
-                        <input type="checkbox" v-model="form.enabled"
+                        <input id="webhook-enabled" type="checkbox" v-model="form.enabled"
                             class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" />
-                        <span class="ml-2 text-sm text-gray-700 dark:text-gray-300">Enabled</span>
+                        <label for="webhook-enabled" class="ml-2 text-sm text-gray-700 dark:text-gray-300">Enabled</label>
                     </div>
                 </div>
 

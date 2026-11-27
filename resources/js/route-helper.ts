@@ -6,8 +6,9 @@ import * as adminSettingsProfile from './routes/admin/settings/profile';
 import * as adminSettingsPassword from './routes/admin/settings/password';
 import * as adminMedia from './routes/admin/media';
 import * as adminUsers from './routes/admin/users';
+import type { RouteQueryOptions } from './wayfinder';
 
-export function route(name: string, params?: any): string {
+export function route(name: string, params?: any, options?: RouteQueryOptions): string {
     const routeMap: Record<string, any> = {
         'admin.schema.create': adminSchema.create,
         'admin.schema.store': adminSchema.store,
@@ -43,6 +44,6 @@ export function route(name: string, params?: any): string {
         return '#';
     }
 
-    const result = routeFn(params);
+    const result = routeFn(params, options);
     return result.url || result;
 }

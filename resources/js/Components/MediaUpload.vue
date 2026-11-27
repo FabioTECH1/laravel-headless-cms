@@ -13,6 +13,7 @@ defineProps<{
 const emit = defineEmits(['update:modelValue']);
 
 const fileInput = ref<HTMLInputElement | null>(null);
+const uploadError = ref('');
 const isUploading = ref(false);
 const previewUrl = ref<string | null>(null);
 const filename = ref<string | null>(null);
@@ -25,11 +26,13 @@ const upload = async (event: Event) => {
     const target = event.target as HTMLInputElement;
     if (!target.files || target.files.length === 0) return;
 
+    uploadError.value = '';
     const file = target.files[0];
 
     // Check file size (server limit is 2MB)
     if (file.size > 2 * 1024 * 1024) {
-        showError('File size exceeds the server limit of 2MB.');
+        uploadError.value = 'File size exceeds the server limit of 2 MB.';
+        showError(uploadError.value);
         target.value = '';
         return;
     }
@@ -69,6 +72,7 @@ const upload = async (event: Event) => {
             }
         }
 
+        uploadError.value = message;
         showError(message);
     } finally {
         isUploading.value = false;
@@ -86,6 +90,7 @@ const remove = () => {
 <template>
     <div
         class="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-6 flex flex-col items-center justify-center bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+        <p v-if="uploadError" role="alert" class="text-red-600 mb-3">{{ uploadError }}</p>
         <div v-if="modelValue" class="text-center">
             <div v-if="previewUrl" class="mb-2">
                 <img v-if="previewUrl.match(/\.(jpeg|jpg|gif|png)$/i)" :src="previewUrl"
@@ -114,7 +119,7 @@ const remove = () => {
                     class="bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 px-4 py-2 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
                     Select File
                 </button>
-                <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">Images, Docs (Max 2MB)</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">Files up to 2 MB</p>
             </template>
         </div>
     </div>

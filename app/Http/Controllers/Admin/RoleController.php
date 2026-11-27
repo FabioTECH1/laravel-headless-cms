@@ -82,6 +82,8 @@ class RoleController extends Controller
             'permissions.*' => 'exists:permissions,name',
         ]);
 
+        abort_if($role->name === 'super-admin' && ($request->name !== 'super-admin' || collect($request->permissions ?? [])->sort()->values()->all() !== $role->permissions->pluck('name')->sort()->values()->all()), 403, 'The reserved role cannot be renamed.');
+
         $role->update([
             'name' => $request->name,
         ]);

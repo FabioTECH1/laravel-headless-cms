@@ -64,16 +64,16 @@ const moveBlock = (index: number, direction: 'up' | 'down') => {
         <!-- Render Blocks -->
         <div v-for="(block, index) in modelValue" :key="index" class="relative group">
             <div
-                class="absolute right-0 top-0 mt-2 mr-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity z-10">
-                <button type="button" @click="moveBlock(index, 'up')" :disabled="index === 0"
+                class="absolute right-0 top-0 mt-2 mr-2 flex gap-1 opacity-100 transition-opacity z-10">
+                <button aria-label="Move component up" type="button" @click="moveBlock(index, 'up')" :disabled="index === 0"
                     class="p-1 text-gray-400 hover:text-gray-600 bg-white rounded shadow-sm border border-gray-200">
                     ↑
                 </button>
-                <button type="button" @click="moveBlock(index, 'down')" :disabled="index === modelValue.length - 1"
+                <button aria-label="Move component down" type="button" @click="moveBlock(index, 'down')" :disabled="index === modelValue.length - 1"
                     class="p-1 text-gray-400 hover:text-gray-600 bg-white rounded shadow-sm border border-gray-200">
                     ↓
                 </button>
-                <button type="button" @click="removeBlock(index)"
+                <button aria-label="Remove component" type="button" @click="removeBlock(index)"
                     class="p-1 text-red-400 hover:text-red-600 bg-white rounded shadow-sm border border-gray-200">
                     ×
                 </button>

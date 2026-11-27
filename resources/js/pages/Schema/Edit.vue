@@ -185,11 +185,11 @@ const submit = () => {
                                         </div>
 
                                         <div class="w-1/3">
-                                            <Select v-model="field.type" :options="fieldTypeOptions"
+                                            <Select aria-label="Field type" v-model="field.type" :options="fieldTypeOptions"
                                                 :error="form.errors[`fields.${index}.type`]" />
                                         </div>
 
-                                        <button type="button" @click="removeField(index)"
+                                        <button aria-label="Remove field" type="button" @click="removeField(index)"
                                             class="p-2 text-gray-400 dark:text-gray-500 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-lg transition-all"
                                             title="Remove Field">
                                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
@@ -206,7 +206,7 @@ const submit = () => {
                                             <label
                                                 class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Related
                                                 Content Type</label>
-                                            <Select v-model="field.settings.related_content_type_id"
+                                            <Select aria-label="Related content or component type" v-model="field.settings.related_content_type_id"
                                                 :options="existingTypes.filter(t => !t.is_component).map(t => ({ value: t.id, label: t.name }))"
                                                 placeholder="Select Type..."
                                                 :error="form.errors[`fields.${index}.settings.related_content_type_id`]" />
@@ -227,7 +227,7 @@ const submit = () => {
                                             <label
                                                 class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Select
                                                 Component</label>
-                                            <Select v-model="field.settings.related_content_type_id"
+                                            <Select aria-label="Related content or component type" v-model="field.settings.related_content_type_id"
                                                 :options="existingTypes.filter(t => t.is_component).map(t => ({ value: t.id, label: t.name }))"
                                                 placeholder="Select Component..."
                                                 :error="form.errors[`fields.${index}.settings.related_content_type_id`]" />
@@ -240,7 +240,7 @@ const submit = () => {
                                             <label
                                                 class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Allowed
                                                 Components (hold Ctrl/Cmd to select multiple)</label>
-                                            <select multiple v-model="field.settings.allowed_component_ids"
+                                            <select aria-label="Allowed components" multiple v-model="field.settings.allowed_component_ids"
                                                 class="block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6 dark:bg-gray-700 dark:text-white dark:ring-gray-600"
                                                 :class="{ 'ring-red-300 focus:ring-red-500': form.errors[`fields.${index}.settings.allowed_component_ids`] }">
                                                 <option v-for="type in existingTypes.filter(t => t.is_component)"

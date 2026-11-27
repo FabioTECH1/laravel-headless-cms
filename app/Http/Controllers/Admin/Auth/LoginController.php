@@ -37,7 +37,7 @@ class LoginController extends Controller
                 ]);
             }
 
-            if (! $user->is_admin) {
+            if (! $user->canAccessAdmin()) {
                 Auth::logout();
 
                 return back()->withErrors([

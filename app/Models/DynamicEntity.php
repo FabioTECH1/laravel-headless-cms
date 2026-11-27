@@ -24,6 +24,9 @@ class DynamicEntity extends Model
             if (! $type || $type->is_component || (! $type->is_public && ! \App\Services\ContentAccess::allows($user, 'view-content', 'content:read'))) {
                 $query->whereRaw('1 = 0');
             }
+            if ((! $type->is_public || request()->query('status') === 'draft') && $user) {
+                \App\Services\ContentAccess::scope($query, $type, $user);
+            }
             if (request()->query('status') !== 'draft' || ! \App\Services\ContentAccess::allows($user, 'edit-content', 'content:preview')) {
                 $query->whereNotNull($query->getModel()->qualifyColumn('published_at'))
                     ->where($query->getModel()->qualifyColumn('published_at'), '<=', now());

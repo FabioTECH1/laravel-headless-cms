@@ -6,11 +6,16 @@ import ConfirmModal from '@/Components/ConfirmModal.vue';
 import Pagination from '@/Components/Pagination.vue';
 import { ref } from 'vue';
 import { usePermissions } from '@/composables/usePermissions';
-
 const { can } = usePermissions();
 
+
+
+
 const props = defineProps<{
+    currentLocale: string;
+    canCreate: boolean;
     contentType: {
+        is_localized?: boolean;
         name: string;
         slug: string;
         fields: Array<{ name: string; type: string }>;
@@ -37,7 +42,7 @@ const confirmDelete = (id: number) => {
 const deleteItem = () => {
     if (itemToDelete.value) {
         router.delete(route('admin.content.destroy', { slug: props.contentType.slug, id: itemToDelete.value }), {
-            onFinish: () => {
+            onSuccess: () => {
                 confirmingDeletion.value = false;
                 itemToDelete.value = null;
             }
@@ -73,6 +78,9 @@ const formatValue = (value: any, type: string) => {
 
         <div class="py-12">
             <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+                <form v-if="contentType.is_localized" class="mb-4 flex flex-wrap items-center gap-2" @submit.prevent="router.get(route('admin.content.index', { slug: contentType.slug }), { locale: ($event.target as HTMLFormElement).locale.value })">
+                    <label for="filter-locale">Locale</label><input id="filter-locale" name="locale" :value="currentLocale" required maxlength="20" class="rounded border p-2 dark:bg-gray-800" /><button class="rounded border px-3 py-2">Apply</button>
+                </form>
                 <div class="sm:flex sm:items-center">
                     <div class="sm:flex-auto">
                         <h1 class="text-xl font-semibold text-gray-900 dark:text-white">{{ contentType.name }}</h1>
@@ -82,7 +90,7 @@ const formatValue = (value: any, type: string) => {
                             class="block rounded-md bg-white px-3 py-2 text-center text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50 dark:bg-gray-700 dark:text-white dark:ring-gray-600 dark:hover:bg-gray-600">
                             Edit Schema
                         </Link>
-                        <Link v-if="can('create-content')" :href="route('admin.content.create', contentType.slug)"
+                        <Link v-if="canCreate" :href="route('admin.content.create', { slug: contentType.slug }, { query: { locale: currentLocale } })"
                             class="block rounded-md bg-indigo-600 px-3 py-2 text-center text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">
                             Create New
                         </Link>
@@ -118,7 +126,7 @@ const formatValue = (value: any, type: string) => {
                                 <td :colspan="displayFields.length + 4"
                                     class="px-6 py-4 text-center text-sm text-gray-500 dark:text-gray-400">No
                                     items
-                                    found.</td>
+                                    found<span v-if="contentType.is_localized"> for locale {{ currentLocale }}</span>.</td>
                             </tr>
                             <tr v-for="item in items.data" :key="item.id">
                                 <td
@@ -138,7 +146,7 @@ const formatValue = (value: any, type: string) => {
                                         </a>
                                     </template>
                                     <template v-else>
-                                        {{ formatValue(item[field.name], field.type) }}
+                                        {{ formatValue(field.type === 'relation' ? item[field.name + '_summary'] : item[field.name], field.type) }}
                                     </template>
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
@@ -155,11 +163,11 @@ const formatValue = (value: any, type: string) => {
                                     </span>
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                    <Link v-if="can('edit-content')"
-                                        :href="route('admin.content.edit', { slug: contentType.slug, id: item.id })"
+                                    <Link v-if="item.capabilities?.edit"
+                                        :href="route('admin.content.edit', { slug: contentType.slug, id: item.id }, { query: { locale: currentLocale } })"
                                         class="text-indigo-600 dark:text-indigo-400 hover:text-indigo-900 dark:hover:text-indigo-300 mr-4">
                                         Edit</Link>
-                                    <button v-if="can('delete-content')" @click="confirmDelete(item.id)"
+                                    <button v-if="item.capabilities?.delete" @click="confirmDelete(item.id)"
                                         class="text-red-600 dark:text-red-400 hover:text-red-900 dark:hover:text-red-300">Delete</button>
                                 </td>
                             </tr>

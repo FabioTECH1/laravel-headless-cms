@@ -19,7 +19,7 @@ Route::middleware('guest')->group(function () {
 Route::get('register', [RegisterController::class, 'create'])->name('admin.register');
 Route::post('register', [RegisterController::class, 'store'])->name('admin.register.store');
 
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', \App\Http\Middleware\EnsureAdminAccess::class])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('admin.dashboard');
 
     Route::post('logout', [LoginController::class, 'destroy'])->name('admin.logout');

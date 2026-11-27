@@ -38,7 +38,7 @@ const confirmDelete = (type: { name: string; slug: string }) => {
 const deleteType = () => {
     if (typeToDelete.value) {
         router.delete(route('admin.schema.destroy', typeToDelete.value.slug), {
-            onFinish: () => {
+            onSuccess: () => {
                 confirmingDeletion.value = false;
                 typeToDelete.value = null;
             }

@@ -30,6 +30,7 @@ const confirmDelete = () => {
 
     router.delete(`/admin/roles/${roleToDelete.value}`, {
         onSuccess: () => {
+            showDeleteConfirm.value = false;
             toast.success('Role deleted successfully');
         },
         onError: () => {

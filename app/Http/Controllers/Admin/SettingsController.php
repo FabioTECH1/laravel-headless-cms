@@ -11,7 +11,7 @@ class SettingsController extends Controller
     public function index()
     {
         return Inertia::render('Settings/Index', [
-            'tokens' => auth()->user()->tokens()->latest()->get()->map(function ($token) {
+            'tokens' => ! auth()->user()->can('manage-api-tokens') ? [] : auth()->user()->tokens()->latest()->get()->map(function ($token) {
                 return [
                     'id' => $token->id,
                     'name' => $token->name,
@@ -20,7 +20,7 @@ class SettingsController extends Controller
                     'created_at' => $token->created_at->format('Y-m-d H:i'),
                 ];
             }),
-            'availableAbilities' => [
+            'availableAbilities' => ! auth()->user()->can('manage-api-tokens') ? [] : [
                 ['value' => '*', 'label' => 'Full Access', 'description' => 'All permissions'],
                 ['value' => 'content:read', 'label' => 'Content: Read', 'description' => 'View content via API'],
                 ['value' => 'content:write', 'label' => 'Content: Write', 'description' => 'Create/update content'],
@@ -29,7 +29,7 @@ class SettingsController extends Controller
                 ['value' => 'media:write', 'label' => 'Media: Write', 'description' => 'Upload media'],
                 ['value' => 'media:delete', 'label' => 'Media: Delete', 'description' => 'Delete media'],
             ],
-            'systemInfo' => [
+            'systemInfo' => ! auth()->user()->isPrivilegedAdmin() ? [] : [
                 'laravel_version' => app()->version(),
                 'environment' => app()->environment(),
                 'debug_mode' => config('app.debug'),

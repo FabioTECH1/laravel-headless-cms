@@ -1,71 +1,54 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, watch } from 'vue';
-
-const props = defineProps<{
-    show: boolean;
-    maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl';
-    closeable?: boolean;
-}>();
-
+import { nextTick, onMounted, onBeforeUnmount, ref, useId, watch } from 'vue';
+import { lockDialog, unlockDialog } from './dialogState';
+const dialogKey = Symbol('dialog');
+const props = withDefaults(defineProps<{ show: boolean; drawer?: boolean; maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl'; closeable?: boolean; title?: string; description?: string }>(), { closeable: true, maxWidth: '2xl', title: 'Dialog' });
 const emit = defineEmits(['close']);
-
-const close = () => {
-    if (props.closeable) {
-        emit('close');
-    }
-};
-
-const closeOnEscape = (e: KeyboardEvent) => {
-    if (e.key === 'Escape' && props.show) {
-        close();
-    }
-};
-
-onMounted(() => document.addEventListener('keydown', closeOnEscape));
-onUnmounted(() => document.removeEventListener('keydown', closeOnEscape));
-
-watch(
-    () => props.show,
-    (show) => {
-        if (show) {
-            document.body.style.overflow = 'hidden';
-        } else {
-            document.body.style.overflow = '';
+const dialog = ref<HTMLDialogElement>();
+const titleId = useId();
+const descriptionId = useId();
+let invoker: HTMLElement | null = null;
+const close = () => { if (props.closeable) emit('close'); };
+const synchronize = async () => {
+    await nextTick();
+    if (props.show && dialog.value && !dialog.value.open) {
+        invoker = document.activeElement as HTMLElement;
+        dialog.value.showModal();
+        lockDialog(dialogKey);
+        const heading = dialog.value.querySelector('h2, h3');
+        if (!props.title || props.title === 'Dialog') {
+            if (heading) { heading.id ||= titleId; dialog.value.setAttribute('aria-labelledby', heading.id); }
+        }
+        const initial = dialog.value.querySelector('[data-safe-focus]') || dialog.value.querySelector('[autofocus]') || dialog.value.querySelector('button, input, select, textarea, [href]');
+        (initial as HTMLElement | null)?.focus();
+    } else if (!props.show && dialog.value?.open) {
+        dialog.value.close();
+        unlockDialog(dialogKey);
+        if (invoker?.isConnected && invoker !== document.body && invoker !== document.documentElement) invoker.focus();
+        if (!invoker?.isConnected || document.activeElement !== invoker || invoker === document.body) {
+            const scope = document.querySelector('dialog[open]') || document.querySelector('main') || document;
+            const candidates = scope.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+            for (const candidate of candidates) {
+                if (candidate.tabIndex < 0 || !candidate.getClientRects().length || candidate.closest('[inert], [aria-hidden="true"]')) continue;
+                candidate.focus();
+                if (document.activeElement === candidate) break;
+            }
         }
     }
-);
-
-const maxWidthClass = {
-    sm: 'sm:max-w-sm',
-    md: 'sm:max-w-md',
-    lg: 'sm:max-w-lg',
-    xl: 'sm:max-w-xl',
-    '2xl': 'sm:max-w-2xl',
-}[props.maxWidth || '2xl'];
+};
+watch(() => props.show, synchronize);
+onMounted(synchronize);
+onBeforeUnmount(() => { if (dialog.value?.open) dialog.value.close(); unlockDialog(dialogKey); });
+const widths = { sm: 'max-w-sm', md: 'max-w-md', lg: 'max-w-lg', xl: 'max-w-xl', '2xl': 'max-w-2xl' };
 </script>
-
 <template>
     <Teleport to="body">
-        <Transition enter-active-class="ease-out duration-300" enter-from-class="opacity-0" enter-to-class="opacity-100"
-            leave-active-class="ease-in duration-200" leave-from-class="opacity-100" leave-to-class="opacity-0">
-            <div v-show="show" class="fixed inset-0 z-50 transform transition-all" @click="close">
-                <div class="absolute inset-0 bg-gray-500/75 dark:bg-gray-900/75 opacity-100 transition-opacity" />
-            </div>
-        </Transition>
-
-        <Transition enter-active-class="ease-out duration-300"
-            enter-from-class="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-            enter-to-class="opacity-100 translate-y-0 sm:scale-100" leave-active-class="ease-in duration-200"
-            leave-from-class="opacity-100 translate-y-0 sm:scale-100"
-            leave-to-class="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95">
-            <div v-show="show" class="fixed inset-0 z-50 overflow-y-auto pointer-events-none">
-                <div class="flex min-h-full items-center justify-center p-4 text-center">
-                    <div class="bg-white dark:bg-gray-800 rounded-lg text-left shadow-xl transform transition-all sm:w-full sm:mx-auto pointer-events-auto"
-                        :class="maxWidthClass">
-                        <slot />
-                    </div>
-                </div>
-            </div>
-        </Transition>
+        <dialog ref="dialog" :aria-labelledby="titleId" :aria-describedby="description ? descriptionId : undefined"
+            class="overflow-auto bg-white p-0 text-left text-gray-900 shadow-xl backdrop:bg-gray-900/60 dark:bg-gray-800 dark:text-gray-100"
+            :class="drawer ? 'm-0 mr-auto h-dvh max-h-dvh w-72 max-w-[calc(100%_-_2rem)]' : ['m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] rounded-lg', widths[maxWidth]]" @cancel.prevent="close" @click="event => { if (event.target === dialog) close(); }">
+            <h2 :id="titleId" class="sr-only">{{ title }}</h2>
+            <p v-if="description" :id="descriptionId" class="sr-only">{{ description }}</p>
+            <slot />
+        </dialog>
     </Teleport>
 </template>

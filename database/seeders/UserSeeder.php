@@ -20,6 +20,7 @@ class UserSeeder extends Seeder
                 'name' => 'Super Admin',
                 'password' => Hash::make('password'),
                 'is_admin' => true,
+                'can_access_admin' => true,
             ]
         );
         $admin->assignRole('super-admin');
@@ -28,6 +29,7 @@ class UserSeeder extends Seeder
         $editor = User::firstOrCreate(
             ['email' => 'editor@example.com'],
             [
+                'can_access_admin' => true,
                 'name' => 'John Editor',
                 'password' => Hash::make('password'),
                 'is_admin' => false,
@@ -39,6 +41,7 @@ class UserSeeder extends Seeder
         $author = User::firstOrCreate(
             ['email' => 'author@example.com'],
             [
+                'can_access_admin' => true,
                 'name' => 'Jane Author',
                 'password' => Hash::make('password'),
                 'is_admin' => false,
